@@ -57,7 +57,7 @@ export function criarDetalhe(dados, corte, { grao, sombraLarga, clima, perfil, r
 
   return {
     nivel, chao: soAqui(chao.montar), agulhas: soAqui(agulhas.montar),
-    oficinas: [construcoes.montar, grades.montar, carros.montar, montarOnibus, montarPostes].map(soAqui),
+    oficinas: [construcoes.montar, ...[grades.montar, carros.montar, montarOnibus, montarPostes].map(soAqui)], // construção solta há até depois do mapa detalhado
     acompanhar: carros.acompanhar, animar: transito.animar, aplicar: transito.aplicar, transito: transito.grupo, mostrarMateriais, listarPostes, beirasDoViaduto: listarBeirasDoViaduto(dados, corte), temAgulha: agulhas.temAgulha,
   };
 }

@@ -15,8 +15,8 @@ O jogo do Unreal vira um jogo de navegador, no computador e no celular, com o me
 
 ## Estado em 29/12/2026 (notebook NITRO)
 
-A avenida toda, os três climas e os 12 efeitos estão feitos, e o detalhe em volta da avenida vai do km 1,2 ao 22,3 (do
-Recreio ao metrô do Jardim Oceânico), provado por robô.
+A avenida toda, os três climas e os 12 efeitos estão feitos, e o detalhe em volta da avenida vai do km 1,2 ao 24, onde
+ela sobe pro viaduto da Joatinga; dali ao túnel do Joá os morros são de mata. Tudo provado por robô.
 **Ninguém dirigiu com a mão ainda.**
 Nada foi enviado nem publicado: está em commits locais, no ramo `versao-web`.
 
@@ -43,8 +43,7 @@ Nada foi enviado nem publicado: está em commits locais, no ramo `versao-web`.
 ### De fora
 
 1. O sentido contrário (o carro só vai pra Zona Sul).
-2. Os outdoors da Joatinga e a ponte do metrô.
-3. Bater nos carros do trânsito: eles andam nas pistas vizinhas e não entram na do jogador.
+2. Bater nos carros do trânsito: eles andam nas pistas vizinhas e não entram na do jogador.
 
 ### Fichas do Street View
 
@@ -68,10 +67,10 @@ Olhado em 28/12/2026, só pra olhar: nenhuma foto, textura ou modelo do Google e
 | 22,3 | metrô com teto branco de treliça, passarela, fiação, Pedra da Gávea grande à esquerda |
 | 24 | morro com casas, canteiro estreito |
 
-## O detalhe na avenida inteira (km 1,2 a 22,3)
+## O detalhe na avenida inteira (km 1,2 a 24)
 
 Pedido dele: *"continuar com a o resto da avenida inteira, proximo no america shopping"*. O que o BarraShopping ganhou primeiro
-passou a valer pra avenida toda, em **nove partes de 2,4 km** (`web/dados/avenida/detalhe/`). O jogo busca cada parte uns 2,6 km
+passou a valer pra avenida toda, em **dez partes de 2,4 km** (`web/dados/avenida/detalhe/`). O jogo busca cada parte uns 2,6 km
 antes de o carro chegar, então o começo continua leve.
 
 ### Igual ao real, tirado do mapa público
@@ -85,6 +84,8 @@ antes de o carro chegar, então o começo continua leve.
 1. **Os marcos, olhados no Street View:** Américas Shopping (torre branca em anéis, frente de granito com a marquise vermelha dos
    táxis, o lado comprido da Benvindo de Novaes), Recreio Shopping e o hotel de vidro verde, Mundial, Ribalta, o templo do km
    13,25, Rio Design com o 7777, Millennium, as letras do Barra Mall, a Barra Tower, o Meliá, o Guanabara e o Città. Alturas a olho.
+   **Do metrô ao Joá:** a ponte estaiada do metrô (o caminho é o do mapa; o mastro de 56 m e o número de cabos são a olho), a igreja da
+   praça, as duas pontes baixas pro Itanhangá, a mureta do canal, os painéis (inventados) e a ciclovia pendurada no viaduto.
 2. **O pátio na frente das lojas:** o mapa quase nunca desenha, a rua tem em todo lugar. É calçado da calçada à vitrine, com uma
    fileira de vagas (duas quando o recuo passa de 16 m). Lugar com muro na frente não ganha.
 3. **As casas e os prédios baixos das ruas de dentro:** uns 8 mil, inventados ao longo das ruas do mapa e só onde ele não
@@ -94,10 +95,10 @@ antes de o carro chegar, então o começo continua leve.
 
 ### De fora
 
-1. Do km 22,3 ao fim (metrô, ponte da Joatinga, elevado e túnel) ficou como era: prédios do mapa com a fachada simples.
-2. O canal embaixo da ponte do km 3,4 e a avenida que passa embaixo da do 9,3: ali o aterro é fechado.
+1. Do km 24 ao túnel, os prédios do morro são os do mapa com a fachada simples, e não dá pra passar por baixo do viaduto.
+2. O canal embaixo da ponte do km 3,4, a avenida que passa embaixo da do 9,3 e o retorno embaixo da do metrô (22,65): ali o aterro é fechado.
 3. Lojas que mudaram depois do mapa: o nome é o do OpenStreetMap, não o de hoje.
-4. Nas ruas de dentro os carros se cruzam sem esperar. Na avenida eles andam em fila e nenhum atravessa o outro.
+4. O carro das ruas de dentro que chega no fim da rua some e aparece noutra: isso acontece longe da avenida.
 
 ### Provado por robô, na RTX, em 29/12/2026
 
@@ -106,7 +107,17 @@ antes de o carro chegar, então o começo continua leve.
    (`amostras.js`): os dois pontos foram corridos de novo e deram zero. De noite e na chuva, medido só no Américas: igual.
 2. Menu em 5,5 s. O peso do quadro em oito pontos: 7,8 a 9,2 ms.
 3. Entrar dirigindo no Américas e no Recreio Shopping: o carro passa por todos os pontos e a parede segura a 43 km/h.
-4. Não medido: celular, placa da Intel nesta versão, controle e alguém dirigindo com a mão.
+4. Do metrô ao túnel (km 21,9 a 24,5), de sol, de noite e na chuva: 60 quadros, 58 no pior de cada cem, nenhum acima de 25 ms; o quadro
+   pesa de 5,9 a 8,6 ms. Menu em 6 segundos. A travessia inteira segue em 6min30s, sem sair do asfalto.
+5. Trânsito das ruas de dentro, com 60 a 90 carros, em sete lugares: nenhum carro dentro do outro em seis; no km 23,3, dois se raspam por
+   meio segundo, em sentidos contrários numa rua estreita. Nenhum fica travado.
+6. Não medido: celular, placa da Intel nesta versão, controle e alguém dirigindo com a mão.
+
+### O trânsito
+
+Na avenida os carros andam em fila (`transito.js`). Nas ruas de dentro cada um segue o da frente e, no cruzamento, dá a vez
+(`detalhe/quem-espera.js`); os caminhos e os cruzamentos saem de `pecas/avenida/cruzamentos_das_rotas.py`, que também tira as ruas
+repetidas na emenda de duas partes: eram elas que punham um carro dentro do outro.
 
 ### Fichas do Street View, 29/12/2026
 
@@ -129,6 +140,10 @@ antes de o carro chegar, então o começo continua leve.
 | 14,9 | Millennium: azulado, saia de telha, colunata branca em curva |
 | 19,6 | Guanabara: cunha amarela e nome vermelho |
 | 21,2 | Comitê Olímpico cor de salmão com arco; em frente, o portal marrom do Città com treliça branca |
+| 22,9 a 23,3 | a ponte estaiada: viga de concreto que sobe do canteiro à esquerda, mastro em H, cabos em leque, morro verde atrás |
+| 23,25 | igreja de tijolo entre costelas de concreto claro; praça, pontes baixas pro Itanhangá |
+| 23,4 a 24 | canal rente à avenida do lado esquerdo; do direito, loja de carro, de moto, painel grande |
+| 24 a 24,6 | viaduto: divisória de concreto, mureta e a ciclovia do lado de fora com corrimão claro de dois canos; morro de mata dos dois lados |
 
 ## O trecho do BarraShopping (km 15,1 a 19,4)
 

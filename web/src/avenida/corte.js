@@ -6,6 +6,7 @@ const CHAO_ABAIXO_DA_RUA = 0.06;
 const RELEVO_COMECA = 65; //             m depois da calçada: até ali o chão é rente à rua (as ruas do bairro)
 const RELEVO_INTEIRO = 160;
 const EMENDA_DA_PLANICIE = 180; //       m antes e depois da planície em que o chão plano vira relevo
+const EMENDA_DO_MORRO = 90; //          m antes e depois do morro que chega perto
 const BEIRA_DA_PLANICIE = 100; //        m, pro lado
 const MORRO_CHEGA_EM = 130; //           m antes da boca do túnel em que a encosta vai fechando até a rua
 
@@ -96,9 +97,19 @@ export function criarCorte(dados, regiao) {
     const [comeca, acaba] = [RELEVO_COMECA + (3 - RELEVO_COMECA) * morro, RELEVO_INTEIRO + (34 - RELEVO_INTEIRO) * morro];
     const deSempre = Math.max(subirSuave(comeca, acaba, depoisDaCalcada), Math.min(1, lerNoPonto(ponte, s)));
     const naPlanicie = medirPlanicie(s);
-    const quantoDeRelevo = naPlanicie > 0 ? deSempre + (subirSuave(planicie.ladoAte, planicie.ladoAte + BEIRA_DA_PLANICIE, Math.abs(d)) - deSempre) * naPlanicie : deSempre;
+    const ladoPlano = naPlanicie > 0 ? medirLadoPlano(s, d) : 0;
+    const quantoDeRelevo = naPlanicie > 0 ? deSempre + (subirSuave(ladoPlano, ladoPlano + BEIRA_DA_PLANICIE, Math.abs(d)) - deSempre) * naPlanicie : deSempre;
     const rua = lerNoPonto(chao, s) - CHAO_ABAIXO_DA_RUA;
     return quantoDeRelevo > 0 ? rua + (regiao.lerAltura(x, z) - rua) * quantoDeRelevo : rua;
+  }
+
+  /** Até quantos metros de lado o chão é plano: 440, menos onde o morro chega mais perto. */
+  function medirLadoPlano(s, d) {
+    return planicie.morroPerto.reduce((limite, [de, ate, sinal, perto]) => {
+      if (d * sinal <= 0 || s < de - EMENDA_DO_MORRO || s > ate + EMENDA_DO_MORRO) return limite;
+      const quanto = Math.min(subirSuave(de - EMENDA_DO_MORRO, de, s), 1 - subirSuave(ate, ate + EMENDA_DO_MORRO, s));
+      return limite + (perto - limite) * quanto;
+    }, planicie.ladoAte);
   }
 
   /** 1 na planície do Recreio e da Barra, onde o mapa inteiro está desenhado e o chão é um plano só; 0 longe dela. */

@@ -7,6 +7,7 @@ const LARGURA = 2.6;
 const GROSSURA = 0.45;
 const GUARDA = 1.25;
 const ENTRE_PILARES = 24;
+const MAIS_PERTO = 9; //        m entre dois pilares
 const MESMA_PONTA = 3; //      m: duas passarelas que acabam tão perto são a mesma
 
 /** As passarelas do mapa, no lugar e no desenho de lá: tabuleiro, guarda-corpo, pilares e escada na ponta solta. */
@@ -61,10 +62,16 @@ export function criarPassarelas({ coisas }, corte, concreto) {
   }
 
   function porPilares(cheio, pontos, y, origem) {
+    const postos = [];
     pontos.slice(1).forEach((b, i) => {
       const a = pontos[i];
       const quantos = Math.max(1, Math.round(a.distanceTo(b) / ENTRE_PILARES));
-      for (let k = 0; k <= quantos; k += 1) porColuna(cheio, a.clone().lerp(b, k / quantos), 0.55, y, origem);
+      for (let k = 0; k <= quantos; k += 1) {
+        const lugar = a.clone().lerp(b, k / quantos);
+        if (postos.some((outro) => outro.distanceTo(lugar) < MAIS_PERTO)) continue; // rampa em caracol vem em pedacinhos: um pilar em cada quina viraria um paliteiro
+        postos.push(lugar);
+        porColuna(cheio, lugar, 0.55, y, origem);
+      }
     });
   }
 

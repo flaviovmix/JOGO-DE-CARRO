@@ -42,7 +42,7 @@ No endereço:
 | Pasta | O que é |
 |---|---|
 | `src/avenida/` | a avenida: o corte da rua, prédios, BRT, plantas, trânsito, gente, túneis, montada por pedaços de 240 m |
-| `src/avenida/detalhe/` | o que há em volta da avenida, do Recreio ao metrô: o chão, as vagas, as casas, as construções (`receitas/` diz como é cada prédio, por região) e os `marcos/`; quem busca cada parte do mapa é o `partes.js` |
+| `src/avenida/detalhe/` | o que há em volta da avenida, do Recreio à Joatinga: o chão, as vagas, as casas, as construções (`receitas/` diz como é cada prédio, por região) e os `marcos/`; quem busca cada parte do mapa é o `partes.js` |
 | `src/pistas/`, `src/pista/`, `src/cenario/` | a pista de teste: a descrição dela, o traçado e o cenário |
 | `src/direcao/` | a física, os números do carro (`numeros-do-carro.js`), os controles, a câmera e o piloto de teste |
 | `src/carro/` | o carro, feito em código |
@@ -67,7 +67,7 @@ python -I -X utf8 pecas/avenida/baixa_a_regiao.py        o relevo, as lagoas e a
 python -I -X utf8 pecas/avenida/baixa_os_marcos.py       os shoppings e os mercados
 python -I -X utf8 pecas/avenida/baixa_os_predios.py      prédios, postos, passarelas, muros
 python -I -X utf8 pecas/avenida/baixa_as_ruas.py         as ruas do bairro e os picos
-python -I -X utf8 pecas/avenida/baixa_o_detalhe.py       tudo o que o mapa tem em volta, do Recreio ao metrô, em nove partes
+python -I -X utf8 pecas/avenida/baixa_o_detalhe.py       tudo o que o mapa tem em volta, do Recreio à Joatinga, em dez partes
 python -I -X utf8 pecas/avenida/exporta_pra_web.py       junta tudo em web/dados/avenida (2 minutos)
 ```
 

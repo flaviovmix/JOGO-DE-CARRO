@@ -21,6 +21,8 @@ PALMEIRAS = (
     # Recreio Shopping, Everglades, Barra Tower, Barra Bonita, templo, Ribalta, Meliá, Barra Mall, Rio Design, Millennium, Guanabara e Città
     (3850, 3938, 33.0, 11.0), (2870, 2960, 46.0, 9.0), (4096, 4190, 34.0, 11.0), (12292, 12380, -66.0, 14.0), (13210, 13300, 32.0, 15.0), (13838, 13930, 30.0, 11.0), (14080, 14160, 30.0, 10.0),
     (14300, 14420, -58.0, 20.0), (14690, 14812, 30.0, 14.0), (14848, 14950, 32.0, 9.0), (19574, 19690, 29.5, 24.0), (21236, 21300, -66.0, 14.0), (21346, 21420, -68.0, 14.0), (21180, 21240, 32.0, 9.0),
+    # debaixo da ponte do metrô e na beira do canal
+    (23020, 23160, -45.0, 11.0), (23420, 23760, 28.0, 34.0),
 )
 
 # Plantas olhadas uma a uma: (m, d, qual)
@@ -35,6 +37,9 @@ PREDIOS_QUE_FALTAM = (
     ("falta-6815", {"building": "retail", "name": "American Pet", "shop": "pet"}, ((6800, -84), (6829, -84), (6829, -104), (6800, -104))),
     ("falta-19627", {"building": "retail", "name": "Guanabara", "shop": "supermarket"},
      ((19697, 34), (19569, 36), (19569, 45), (19565, 54), (19569, 120), (19575, 133), (19603, 132), (19605, 171), (19615, 171), (19615, 165), (19695, 164), (19699, 160))),
+    ("falta-23490", {"building": "retail", "name": "AB Gotland", "shop": "car"}, ((23440, 38), (23540, 38), (23540, 74), (23440, 74))),
+    ("falta-23665", {"building": "retail", "name": "Barra Grill", "amenity": "restaurant"}, ((23648, 32), (23684, 32), (23684, 58), (23648, 58))),
+    ("falta-23960", {"building": "retail", "name": "Motos da Joatinga", "shop": "motorcycle"}, ((23934, 44), (23972, 44), (23972, 72), (23934, 72))),
 )
 
 # Ponto de táxi: (m do primeiro, d, quantos, de quantos em quantos m). Os carros ficam em fila, ao longo da avenida.

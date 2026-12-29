@@ -16,6 +16,14 @@ const POR_TIPO = {
   grama: { chance: 0.14, planta: 'copa' }, nada: { chance: 0.13, planta: 'copa' },
 };
 
+/**
+ * Morro que na rua é mata fechada, diga o mapa o que disser: o do Itanhangá, atrás da ponte do metrô, e os do viaduto da Joatinga
+ * até o túnel. Em metros do percurso, de que lado (0 são os dois) e de quanto a quanto da calçada.
+ */
+const MATAS = [{ de: 22900, ate: 23600, lado: -1, comeca: 150, acaba: 430 }, { de: 24040, ate: 24900, lado: 0, comeca: 0, acaba: 235 }];
+const VIRA_MATA = ['nada', 'grama', 'restinga', 'mata', 'pedra'];
+const JEITO_DA_MATA = { chance: 0.92, planta: 'mata' };
+
 /** Árvores dos canteiros, do bairro e da mata, iguais toda vez que o pedaço nasce de novo. */
 export function criarPlantio({ avenida, coisas, planicie, partes }, regiao, corte, sombraLarga, { densidade, temAgulha }) {
   const plantas = criarPlantas(sombraLarga);
@@ -79,8 +87,9 @@ export function criarPlantio({ avenida, coisas, planicie, partes }, regiao, cort
       [-1, 1].forEach((lado) => {
         const beira = lado < 0 ? beiras.esquerda : beiras.direita;
         const comeca = corte.medirPlanicie(s) > 0 && corte.lerPonte(s) > 0.05 ? LONGE_DO_VIADUTO : 5;
-        for (let longe = comeca; longe < FORA_ATE; longe += CASA / Math.sqrt(densidade)) {
-          const lugar = tentarFora(s + (sorteio() - 0.5) * CASA, beira + lado * (longe + sorteio() * CASA * 0.8), sorteio);
+        const mata = MATAS.find((uma) => s > uma.de && s < uma.ate && uma.lado !== -lado);
+        for (let longe = comeca; longe < Math.max(FORA_ATE, mata?.acaba ?? 0); longe += CASA / Math.sqrt(densidade)) {
+          const lugar = tentarFora(s + (sorteio() - 0.5) * CASA, beira + lado * (longe + sorteio() * CASA * 0.8), sorteio, mata && longe >= mata.comeca);
           if (lugar) lugares.push(lugar);
         }
       });
@@ -88,11 +97,12 @@ export function criarPlantio({ avenida, coisas, planicie, partes }, regiao, cort
     return lugares;
   }
 
-  function tentarFora(s, d, sorteio) {
+  function tentarFora(s, d, sorteio, isMata) {
     const { x, z } = corte.regua.posicionar(s, d);
     const chao = corte.lerTipoDoChao(x, z, s);
     if (chao !== null && !['nada', 'grama'].includes(chao)) return null;
-    const { chance, planta } = POR_TIPO[regiao.lerTipo(x, z)] ?? { chance: 0 };
+    const tipo = regiao.lerTipo(x, z);
+    const { chance, planta } = (isMata && VIRA_MATA.includes(tipo) ? JEITO_DA_MATA : POR_TIPO[tipo]) ?? { chance: 0 };
     if (sorteio() > chance) return null;
     const y = corte.lerAlturaDeFora(x, z, s, d);
     if (y < 0.7) return null;

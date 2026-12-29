@@ -1,7 +1,7 @@
 """Conserta a altura da avenida na planície, do começo do Recreio ao Jardim Oceânico.
 
 O relevo público conta telhado e copa de árvore como chão: ali ele ondula entre 4 e 13 m, e o lugar é uma planície
-(nenhum morro a menos de 440 m da avenida entre o km 1 e o 22,3). Aqui o chão fica num nível só, com uma emenda comprida
+(nenhum morro a menos de 440 m da avenida entre o km 1 e o 24, tirando o do Itanhangá, que está no le_o_detalhe.py). Aqui o chão fica num nível só, com uma emenda comprida
 pros dois lados. No BarraShopping a subida dos viadutos é a de verdade: a avenida passa por cima da Ayrton Senna e da entrada de ônibus da Alvorada num viaduto comprido, desce, e
 sobe de novo no segundo braço da Ayrton Senna. A "ponte" que o mapa marca na frente do New York City Center é só o
 teto da passagem de pedestre: a avenida não sobe nela.
@@ -14,7 +14,7 @@ import numpy as np
 
 from tracado_da_avenida import PONTE_SOBE, suaviza
 
-DE, ATE = 1200.0, 22320.0           # m do percurso: onde o chão é um plano só e o detalhe do mapa entra inteiro
+DE, ATE = 1200.0, 24000.0           # m do percurso: onde o chão é um plano só e o detalhe do mapa entra inteiro
 PARTE = 2400.0                      # m: o detalhe é baixado, gerado e carregado em partes (dez pedaços do jogo cada uma)
 PARTES = tuple((de, min(ATE, de + PARTE)) for de in np.arange(DE, ATE, PARTE).tolist())
 EMENDA = 500.0                      # m de cada lado, até o relevo de sempre
@@ -31,7 +31,7 @@ VAO_COM_LATERAL = VAOS[0]
 # Onde a lateral só pode começar (ou tem que acabar) depois do vão: antes disso a avenida é só o viaduto.
 SEM_LATERAL = ((16433.0, 16452.0), (17077.0, 17117.0))
 # m: os viadutos em que a central, o BRT e a pista do jogo são um tabuleiro só
-SOBEM_JUNTO = ((3180.0, 3680.0), (9080.0, 9520.0), (14900.0, 17640.0), (21600.0, 22160.0))
+SOBEM_JUNTO = ((3180.0, 3680.0), (9080.0, 9520.0), (14900.0, 17640.0), (21600.0, 22160.0), (22480.0, 22850.0), (23900.0, 24650.0))
 NO_MESMO_TABULEIRO = ("central-sentido-recreio", "brt-sentido-recreio", "brt-sentido-barra")
 
 

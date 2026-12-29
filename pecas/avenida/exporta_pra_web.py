@@ -144,6 +144,13 @@ def ruas_do_bairro(avenida, perfil):
     return ruas
 
 
+MATA_DO_JOA = (24.0, 330.0)            # km e m de lado: dali até o túnel os morros são mata fechada, com uma casa ou outra
+
+
+def e_mata_do_joa(predio):
+    return predio.km > MATA_DO_JOA[0] and abs(predio.lado) < MATA_DO_JOA[1]
+
+
 def na_planicie(avenida, linhas, lado):
     """Quem manda no chão da planície é o exporta_o_detalhe.py."""
     metros = avenida.pista.metros[linhas]
@@ -290,7 +297,7 @@ def main():
     coisas = coisas_do_mapa(avenida, perfil)
     ocupado = [np.array(c["pontos"]).reshape(-1, 2) / 10 for c in coisas["estacionamentos"] + coisas["postos"] if len(c["pontos"]) >= 6]
     recheio = [predio for predio in o_recheio(avenida, perfil, regiao, le("ruas.json"), predios, ocupado)
-               if not DE < predio.km * 1000 < ATE]
+               if not DE < predio.km * 1000 < ATE and not e_mata_do_joa(predio)]
     estimados = sum(1 for predio in predios if predio.altura_estimada)
     print(f"prédios: {len(predios)} do mapa ({estimados} com a altura estimada) e {len(recheio)} de recheio")
     tabelas = tabelas_do_percurso(avenida, perfil)

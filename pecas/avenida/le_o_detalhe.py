@@ -13,6 +13,8 @@ from predios_da_avenida import area_de, lugar_na_avenida, numero_da_marca, sem_c
 from tracado_da_avenida import DADOS
 
 LADO_ATE = 440.0                    # m do meio da pista: até ali o chão é o de perto
+# Onde o morro chega mais perto que isso: (m de, m até, lado, até onde o chão é plano). É o do Itanhangá, do outro lado do canal.
+MORRO_PERTO = ((23060.0, 23440.0, -1, 200.0),)
 MARGEM = 140.0                      # m: cada parte enxerga um pouco das vizinhas, pra rua não acabar na emenda
 A_CADA = 8.0                        # m entre dois pontos de uma via
 
@@ -33,6 +35,14 @@ AREAS = (
     ("amenity", {"parking": "patio", "bus_station": "terminal", "fuel": "lote", "fountain": "piscina"}),
     ("highway", {"pedestrian": "praca"}),
 )
+
+
+def limite_do_lado(s, d):
+    """Até quantos metros de lado o chão é plano, pra cada ponto."""
+    limite = np.full(np.shape(s), LADO_ATE)
+    for de, ate, sinal, perto in MORRO_PERTO:
+        limite[(s > de) & (s < ate) & (d * sinal > 0)] = perto
+    return limite
 
 
 @dataclass

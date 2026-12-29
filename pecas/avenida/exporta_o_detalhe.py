@@ -19,7 +19,8 @@ from casas_do_detalhe import as_casas
 from chao_do_detalhe import TIPOS_DO_CHAO, TOM, Lugares, areas_em_ordem, as_agulhas, as_guias, as_vias, desenha_o_chao, dm, nome_da_via, so_as_quinas
 from coisas_do_detalhe import as_cancelas, as_grades, as_passarelas, as_plantas, graus, os_postes, os_predios, os_que_faltam, os_taxis
 from frentes_do_detalhe import calca_as_frentes, vagas_das_frentes
-from le_o_detalhe import LADO_ATE, apara, le_a_parte
+from cruzamentos_das_rotas import arruma_as_rotas, os_cruzamentos
+from le_o_detalhe import LADO_ATE, MORRO_PERTO, apara, le_a_parte, limite_do_lado
 from predios_da_avenida import area_de
 from rotas_do_detalhe import rotas
 from tabelas_do_detalhe import FORA_DO_JOGO
@@ -41,9 +42,10 @@ def reparte_por_pedaco(lugares, parte, listas):
     for nome, coisas in listas.items():
         if not coisas:
             continue
-        _, metros, _ = lugares.de(np.array([onde_fica(coisa) for coisa in coisas]))
-        for s, coisa in zip(metros, coisas):
-            if parte.de <= s < parte.ate:
+        _, metros, lados = lugares.de(np.array([onde_fica(coisa) for coisa in coisas]))
+        no_plano = np.abs(lados) < limite_do_lado(metros, lados)
+        for s, serve, coisa in zip(metros, no_plano, coisas):
+            if serve and parte.de <= s < parte.ate:
                 pedacos.setdefault(int(s // METROS_DO_PEDACO), {}).setdefault(nome, []).append(coisa)
     return pedacos
 
@@ -120,10 +122,11 @@ def exporta(avenida, perfil, pasta, grava, so_estas=None):
     for pronta in prontas:
         print(f"  parte {pronta['numero']}: {pronta['tamanho'] / 1024:.0f} KB; " + ", ".join(f"{quantos} {nome}" for nome, quantos in pronta["contagem"].items()))
     if so_estas is None:
+        as_rotas_todas = arruma_as_rotas([rota for pronta in prontas for rota in pronta["rotas"]])
         grava("detalhe.json", {
             "de": DE, "ate": ATE, "ladoAte": LADO_ATE, "partes": [{"de": de, "ate": ate} for de, ate in PARTES], "chao": {"tom": TOM, "tipos": TIPOS_DO_CHAO},
             "vaos": VAOS, "vaoComLateral": VAO_COM_LATERAL, "pontas": [SEM_LATERAL[0][0], SEM_LATERAL[1][1]],
-            "agulhas": [agulha for pronta in prontas for agulha in pronta["agulhas"]], "rotas": [rota for pronta in prontas for rota in pronta["rotas"]],
+            "agulhas": [agulha for pronta in prontas for agulha in pronta["agulhas"]], "rotas": as_rotas_todas, "cruzamentos": os_cruzamentos(as_rotas_todas), "morroPerto": MORRO_PERTO,
             "nomes": sorted({nome for pronta in prontas for nome in pronta["nomes"]}),
         })
     return [contorno for pronta in prontas for contorno in pronta["contornos"]]

@@ -54,4 +54,18 @@ const JARDIM_OCEANICO = {
   'w430893890': loja({ parede: T.marrom, faixa: T.vermelho, altura: 7, texto: "McDONALD'S", fundo: '#b8202a', letra: '#f4c21f' }),
 };
 
-export const RECEITAS_DO_RESTO = { ...RECREIO, ...MEIO, ...JARDIM_OCEANICO };
+/** Do metrô à Joatinga, km 22,3 a 24. */
+const FIM = {
+  'w57727401': { altura: 17.6, parede: T.pessegoClaro, terreo: { altura: 4, vidro: T.vitrine, coluna: T.creme, modulo: 6 }, andares: { tipo: 'varandas', de: 4.8, cada: 3.2, laje: T.branquinho, guarda: T.vidroVerde, sai: 1.4 }, telhado: 'laje', letreiros: [placa('CONDADO DE CASCAIS', 4.4, 0.9, 12, '#264d36')] },
+  'w147562247': { altura: 13.4, parede: T.branquinho, terreo: { altura: 3.8, vidro: T.vitrine, coluna: T.gelo, modulo: 6 }, andares: { tipo: 'pele', de: 4.6, cada: 4, vidro: T.vidroVerde, laje: T.branquinho }, letreiros: [letras('BARRA PRIVATE', 12.4, 1.1, 10)] },
+  'w147494467': { altura: 12.6, parede: T.pessego, terreo: { altura: 4, vidro: T.vitrine, coluna: T.pessegoClaro, modulo: 6 }, andares: { tipo: 'faixa', de: 4.8, cada: 3.7, vidro: T.vidroVerde, alto: 2, peitoril: T.pessegoClaro }, cornija: { alto: 0.6, sai: 0.6, tinta: T.branquinho }, letreiros: [placa('BARRA POINT', 11.4, 1.3, 9, '#1d4f91')] },
+  'w147494115': { altura: 12, parede: T.tijolo, terreo: { altura: 4, vidro: T.vitrine, coluna: T.creme, modulo: 5.5 }, andares: { tipo: 'faixa', de: 4.8, cada: 3.5, vidro: T.vidroEscuro, alto: 1.7, peitoril: T.creme }, letreiros: [placa('ESQUINA DA BARRA', 10.8, 1.1, 11, '#264d36')] },
+  'w147495063': { altura: 10.8, parede: T.gelo, terreo: { altura: 4.4, vidro: T.vitrine, coluna: T.metalEscuro, modulo: 5 }, andares: { tipo: 'pele', de: 5, cada: 4.6, vidro: T.vidroEscuro, margem: 0.6 }, letreiros: [placa('SHOPPING MATRIZ', 4.8, 1, 10, '#1b1d1f')] },
+  'w147494118': loja({ parede: T.tijolo, faixa: T.marrom, altura: 8.6, texto: 'FRONTERA', fundo: '#6b4a35', letra: '#f3e6cf' }),
+  'w427221695': loja({ parede: T.branco, faixa: T.vermelho, altura: 9, texto: 'PARMÊ', fundo: '#b8202a' }),
+  'falta-23490': { altura: 8.6, parede: T.chapaBranca, terreo: { altura: 5.4, vidro: T.vidroEscuro, coluna: T.metalClaro, modulo: 5, larguraDaColuna: 0.3 }, faixaColorida: { y: 6, alto: 2.4, tinta: T.gelo, emTodas: true }, letreiros: [letras('AB GOTLAND', 7.2, 1.2, 8, '#26282a')] },
+  'falta-23665': { altura: 7.4, parede: T.creme, terreo: { altura: 3.6, vidro: T.vidroEscuro, coluna: T.marrom, modulo: 4.5 }, telhado: 'telha', inclina: 0.45, letreiros: [placa('BARRA GRILL', 5, 1.2, 8, '#6b2a1c')] },
+  'falta-23960': { altura: 8.8, parede: T.preto, terreo: { altura: 4.6, vidro: T.vidroAzul, coluna: T.metalClaro, modulo: 4, larguraDaColuna: 0.3 }, andares: { tipo: 'pele', de: 5.6, cada: 3, vidro: T.vidroAzul, margem: 0.4 }, letreiros: [placa('MOTOS', 5.2, 1, 6, '#1b1d1f')] },
+};
+
+export const RECEITAS_DO_RESTO = { ...RECREIO, ...MEIO, ...JARDIM_OCEANICO, ...FIM };

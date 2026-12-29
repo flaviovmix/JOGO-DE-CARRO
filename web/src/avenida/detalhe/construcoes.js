@@ -32,7 +32,7 @@ export function criarConstrucoes(dados, corte, nivel, material, sombraLarga, cli
     yield* emEtapas(1, [0], (obra) => { assentarGuias(obra, guias); erguerVaos(obra, dados, corte, nivel, { de: comeco, ate: fim }); });
     yield* emEtapas(PREDIOS_POR_ETAPA, predios, (obra, predio) => erguerUm(obra, prancheta, predio));
     yield* emEtapas(CASAS_POR_ETAPA, casas, erguerCasa);
-    yield* emEtapas(3, soltos, (obra, { erguer }) => erguer(obra, prancheta, noMundo));
+    yield* emEtapas(3, soltos, (obra, { erguer }) => erguer(obra, prancheta, noMundo, corte, nivel));
     yield* emEtapas(4, passarelas, (obra, passarela) => erguerPassarela(obra, corte, passarela));
     yield prancheta.terminar();
 
