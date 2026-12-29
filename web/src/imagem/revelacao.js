@@ -2,13 +2,18 @@ import { Vector3 } from 'three';
 import { criarPasse } from './passe.js';
 
 /** Último passe: a gota na lente, os raios do sol, o brilho, os riscos de vento do turbo e a passagem do HDR pra cor de tela. */
-export function criarRevelacao({ exposicao, tom, corDoSol, brilho }) {
+export function criarRevelacao(clima) {
   const passe = criarPasse(FRAGMENTO, {
     uCena: { value: null }, uBrilho: { value: null }, uBorrada: { value: null }, uTemBorrada: { value: 0 }, uNoAr: { value: null }, uTemNoAr: { value: 0 }, uProfundidade: { value: null },
-    uSolNaTela: { value: new Vector3() }, uExposicao: { value: exposicao },
-    uTomDaSombra: { value: new Vector3(...tom.sombra) }, uTomDaLuz: { value: new Vector3(...tom.luz) }, uCorDosRaios: { value: corDoSol },
+    uSolNaTela: { value: new Vector3() }, uExposicao: { value: 1 },
+    uTomDaSombra: { value: new Vector3() }, uTomDaLuz: { value: new Vector3() }, uCorDosRaios: { value: clima.corDoSol },
     uProporcao: { value: 1 }, uTempo: { value: 0 }, uVento: { value: 0 },
-    uTemBrilho: { value: 1 }, uForcaDoBrilho: { value: brilho }, uTemRaios: { value: 1 }, uTemLente: { value: 0 },
+    uTemBrilho: { value: 1 }, uForcaDoBrilho: { value: 0 }, uTemRaios: { value: 1 }, uTemLente: { value: 0 },
+  });
+  clima.seguir(({ tom, brilho }) => {
+    passe.uniformes.uTomDaSombra.value.fromArray(tom.sombra);
+    passe.uniformes.uTomDaLuz.value.fromArray(tom.luz);
+    passe.uniformes.uForcaDoBrilho.value = brilho;
   });
 
   function pintar(renderer, valores, alvo) {
@@ -45,6 +50,14 @@ uniform float uTemLente;
 vec3 lerImagem(vec2 uv) {
   vec4 borrada = texture2D(uBorrada, uv);
   return mix(texture2D(uCena, uv).rgb, borrada.rgb, borrada.a * uTemBorrada);
+}
+
+// A luz no ar vem em metade da tela e com um passo sorteado por ponto: a média de nove apaga o sorteio.
+vec3 lerLuzNoAr(vec2 uv) {
+  vec2 ponto = 1.0 / vec2(textureSize(uNoAr, 0));
+  vec3 soma = vec3(0.0);
+  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) soma += texture2D(uNoAr, uv + vec2(x, y) * ponto).rgb;
+  return soma / 9.0;
 }
 
 float sortear(vec2 p) {
@@ -154,7 +167,7 @@ void main() {
   vec2 uv = clamp(vUv + lente.xy, 0.001, 0.999);
   vec3 cor = lerImagem(uv);
   if (uVento > 0.01) cor = vec3(lerImagem(uv - separa).r, cor.g, lerImagem(uv + separa).b);
-  cor += texture2D(uNoAr, uv).rgb * uTemNoAr;
+  if (uTemNoAr > 0.5) cor += lerLuzNoAr(uv);
   // Sem o HDR, o que passa do branco é cortado: é por isso que luz forte vira mancha chapada.
   cor = mix(min(cor, vec3(1.0)), cor, uTemBrilho);
   cor += texture2D(uBrilho, uv).rgb * uForcaDoBrilho * uTemBrilho;

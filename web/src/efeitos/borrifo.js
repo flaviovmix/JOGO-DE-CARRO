@@ -9,15 +9,18 @@ const DO_JOGADOR = 0.62; //      o do jogador solta menos, pra não tapar a vist
 /** A água que o pneu levanta da rua molhada, do carro do jogador e dos carros do trânsito mais perto. */
 export function criarBorrifo(clima, { borrifo: quantas }) {
   const fila = criarFilaDeParticulas(quantas);
-  const cor = clima.horizonteOposto.clone().multiplyScalar(1.75).add(new Color(0.05, 0.045, 0.036));
-  const uniformes = { ...UniformsLib.fog, uTempo: { value: 0 }, uCor: { value: cor }, uVermelho: { value: clima.farol > 0 ? 1 : 0 } };
+  const uniformes = { ...UniformsLib.fog, uTempo: { value: 0 }, uCor: { value: new Color() }, uVermelho: { value: 0 } };
+  clima.seguir(({ horizonteOposto, farol }) => {
+    uniformes.uCor.value.copy(horizonteOposto).multiplyScalar(1.75).add(new Color(0.05, 0.045, 0.036));
+    uniformes.uVermelho.value = farol > 0 ? 1 : 0;
+  });
   const malha = new Mesh(fila.geometria, new ShaderMaterial({ uniforms: uniformes, vertexShader: VERTICE, fragmentShader: FRAGMENTO, transparent: true, depthWrite: false, blending: NormalBlending, fog: true }));
   malha.frustumCulled = false;
   malha.renderOrder = 15;
   const devendo = new Map();
 
   function aplicar({ particulas }) {
-    malha.visible = particulas && clima.molhado > 0;
+    malha.visible = particulas;
   }
 
   /** `carros`: [{ chave, x, y, z, rumo, velocidade, isJogador }]. No túnel a rua está seca. */

@@ -1,11 +1,11 @@
 // Abre o jogo numa janela de verdade, do mesmo jeito que o jogar.cmd, e confere em que placa caiu, o ritmo e os efeitos.
-//   node qa/na-placa-certa.cjs <pasta das fotos> [clima,clima...]
+//   node qa/na-placa-certa.cjs <pasta das fotos> [dia,noite]
 const os = require('node:os');
 const path = require('node:path');
 const fs = require('node:fs');
 
 const { chromium } = require(process.env.PLAYWRIGHT_PATH ?? path.join(process.env.LOCALAPPDATA ?? '', 'notebooklm-lab', 'node_modules', 'playwright'));
-const [pasta, climas = 'sol,chuva,noite'] = process.argv.slice(2);
+const [pasta, climas = 'dia,noite'] = process.argv.slice(2);
 const ENDERECO = process.env.ENDERECO ?? 'http://localhost:8815/';
 if (!pasta) throw new Error('passe a pasta das fotos');
 
@@ -31,6 +31,6 @@ function lerRitmo() {
   const { renderer, ritmo } = globalThis.provaDoJogo;
   const gl = renderer.getContext();
   const placa = gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL).match(/, ([^,(]*)/)?.[1];
-  const desligados = [...document.querySelectorAll('.efeito[aria-pressed="false"] strong')].map((peca) => peca.textContent);
+  const desligados = [...document.querySelectorAll('.chave[aria-checked="false"] strong')].map((peca) => peca.textContent);
   return `${placa}; ${ritmo.lerQuadrosPorSegundo()} quadros por segundo; tela ${renderer.domElement.width}x${renderer.domElement.height}; efeitos desligados: ${desligados.join(', ') || 'nenhum'}`;
 }

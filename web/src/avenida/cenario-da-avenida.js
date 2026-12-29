@@ -52,7 +52,7 @@ export function criarCenarioDaAvenida({ cena, renderer, lugar, clima, perfil, gr
   const bairro = criarBairro(dados, corte, grao, sombraLarga, frota);
   const tuneis = criarTuneis(dados, regiao, corte, { terreno: terreno.material, concreto: rua.concreto, luzDoTunel, grao, sombraLarga });
   const [passarelas, postos, muros, metro] = [criarPassarelas(dados, corte, rua.concreto), criarPostos(dados, corte, luz), criarMuros(dados, corte, rua.concreto), criarTetoDoMetro(dados, corte, sombraLarga)];
-  const predios = criarPredios(dados, corte, regiao, { grao, ...luz });
+  const predios = criarPredios(dados, corte, regiao, { grao, sombraLarga });
   const chaoDeCima = criarChaoVistoDeCima(perfil.alcanceDaGrama * 1.5);
   const grama = criarGrama({ clima, sombraLarga, grao, chao: chaoDeCima.uniformes, corDoGramado: COR_DO_GRAMADO_DA_AVENIDA }, perfil);
   const camadas = { terreno: [], duro: [], detalhe: [], rua: [], agulha: [] };
@@ -61,7 +61,8 @@ export function criarCenarioDaAvenida({ cena, renderer, lugar, clima, perfil, gr
     (pedaco) => guardar(bairro.montar(pedaco) ?? [], 'duro', 0), (pedaco) => guardar(detalhe.chao(pedaco), 'detalhe', 0), (pedaco) => guardar(detalhe.agulhas(pedaco), 'agulha', 0), ...detalhe.oficinas, muros.montar, plantio.plantar,
     ...[tuneis, estacoes, marcos, mobiliario, passarelas, postos, metro, pedestres].map(({ montar: montarPeca }) => (pedaco) => [montarPeca(pedaco)].flat().filter(Boolean).map(mostrarNoReflexo)),
   ], perfil.avenida, perfil.plantaRefleteAte, dados.partes.isPronto);
-  let sombraEm = null;
+  let sombraEm = null; // null: carimba de novo no próximo quadro
+  clima.seguir(() => { sombraEm = null; });
   let temNovidade = false;
   let escuro = 0;
 
@@ -132,7 +133,7 @@ export function criarCenarioDaAvenida({ cena, renderer, lugar, clima, perfil, gr
     sombraEm = { ...centro, faltavam: pedacos.quantosFaltam() > 0 };
     sombraLarga.mudarCaixa({ x0: centro.x - LADO_DA_SOMBRA / 2, z0: centro.z - LADO_DA_SOMBRA / 2, largura: LADO_DA_SOMBRA, fundo: LADO_DA_SOMBRA });
     sombraLarga.carimbar(renderer, juntarQuemFazSombra(centro));
-    if (clima.lampadas > 0) luzLarga.carimbar(renderer, [...mobiliario.listarPostes(s - LADO_DA_SOMBRA, s + LADO_DA_SOMBRA), ...detalhe.listarPostes(centro, LADO_DA_SOMBRA * 0.6)]);
+    luzLarga.carimbar(renderer, [...mobiliario.listarPostes(s - LADO_DA_SOMBRA, s + LADO_DA_SOMBRA), ...detalhe.listarPostes(centro, LADO_DA_SOMBRA * 0.6)]);
   }
 
   /** O plano que encosta na rua logo à frente do carro, com a ladeira dela: é nele que o molhado reflete. */

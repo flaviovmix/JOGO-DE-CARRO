@@ -7,20 +7,18 @@ const CAIXA = { x: 44, y: 22, z: 44 };
  * Milhares de gotas numa caixa que acompanha a câmera. Quem sai por um lado entra pelo outro, e o risco de cada gota
  * aponta pra onde ela anda em relação à câmera: a 200 por hora, vem de frente. Perto de uma lâmpada ela acende.
  */
-export function criarChuva(lampadas, { chuva, lampadas: forcaDasLampadas }, { gotas }) {
+export function criarChuva(lampadas, clima, { gotas }) {
   const uniformes = {
     uTempo: { value: 0 }, uVelocidadeDaCamera: { value: new Vector3() }, uCaixa: { value: new Vector3(CAIXA.x, CAIXA.y, CAIXA.z) },
-    uClaridade: { value: 0.27 }, uLampadasNoAr: { value: lampadas }, uLuzDasLampadas: { value: forcaDasLampadas * 1.6 }, uChao: { value: 0 }, uAoArLivre: { value: 1 },
+    uClaridade: { value: 0 }, uLampadasNoAr: { value: lampadas }, uLuzDasLampadas: { value: 0 }, uChao: { value: 0 }, uAoArLivre: { value: 1 },
   };
   const malha = new Mesh(criarGotas(gotas), new ShaderMaterial({ uniforms: uniformes, vertexShader: VERTICE, fragmentShader: FRAGMENTO, transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending }));
   malha.frustumCulled = false;
   malha.renderOrder = 22;
-  let isLigada = true;
-
-  function aplicar({ particulas }) {
-    isLigada = particulas;
-    malha.visible = isLigada && chuva > 0;
-  }
+  clima.seguir(({ gotaClara, lampadas: forcaDasLampadas }) => {
+    uniformes.uClaridade.value = gotaClara;
+    uniformes.uLuzDasLampadas.value = forcaDasLampadas * 1.6;
+  });
 
   /** `escuro` é o túnel: lá dentro não chove. */
   function animar(carro, tempo, escuro) {
@@ -28,10 +26,10 @@ export function criarChuva(lampadas, { chuva, lampadas: forcaDasLampadas }, { go
     uniformes.uVelocidadeDaCamera.value.set(carro.vx, 0, carro.vz);
     uniformes.uChao.value = carro.y;
     uniformes.uAoArLivre.value = Math.max(0, 1 - escuro * 4);
-    malha.visible = isLigada && chuva > 0 && uniformes.uAoArLivre.value > 0;
+    malha.visible = clima.chuva > 0 && uniformes.uAoArLivre.value > 0;
   }
 
-  return { malha, aplicar, animar };
+  return { malha, animar };
 }
 
 function criarGotas(quantas) {

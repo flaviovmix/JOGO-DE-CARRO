@@ -10,8 +10,8 @@ const BATIDA_NA_PLANICIE = 460; // m: na planície dá pra andar pelas ruas de d
 const BATIDA_ATE = 130; //        m do meio da avenida: mais longe que isso o carro não chega
 
 /** Todos os prédios da avenida, juntos por trecho: cada grupo é um pedido só à placa de vídeo. */
-export function criarPredios({ avenida, predios }, corte, regiao, { grao, sombraLarga, clima }) {
-  const material = criarMaterialDaFachada(grao, sombraLarga, clima.janelas);
+export function criarPredios({ avenida, predios }, corte, regiao, { grao, sombraLarga }) {
+  const material = criarMaterialDaFachada(grao, sombraLarga);
   const dosMarcos = new Set(avenida.marcos.map(({ texto }) => texto));
   const grupos = new Map();
   predios.forEach((predio, i) => {

@@ -16,8 +16,9 @@ export function criarPostos({ coisas }, corte, { sombraLarga, clima }) {
     branco: new MeshStandardMaterial({ color: 0xe4e4df, roughness: 0.55 }),
     faixa: new MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }),
     escuro: new MeshStandardMaterial({ color: 0x15191c, roughness: 0.25 }),
-    luz: new MeshStandardMaterial({ color: 0xffffff, emissive: 0xf2f7ff, emissiveIntensity: 0.6 + clima.janelas * 9 }),
+    luz: new MeshStandardMaterial({ color: 0xffffff, emissive: 0xf2f7ff }),
   };
+  clima.seguir(({ janelas }) => { materiais.luz.emissiveIntensity = 0.6 + janelas * 9; });
   vestirTodosDeSol(materiais, sombraLarga);
   // A cor de cada posto tinge a primeira peça da lista.
   const pecas = [

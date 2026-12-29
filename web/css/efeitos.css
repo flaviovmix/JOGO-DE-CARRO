@@ -1,87 +1,146 @@
-/* A lista dos 12 efeitos, dentro da pausa. */
+/* O painel dos 12 efeitos, encostado no lado direito: a rua fica à vista enquanto cada um liga e desliga. */
 .efeitos {
-  width: min(880px, 92vw);
-  text-align: center;
-}
-
-.efeitos summary {
-  display: inline-block;
-  padding: 10px 18px;
-  font-size: 18px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.efeitos[open] summary {
-  color: var(--destaque);
-}
-
-.efeitos-lista {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  position: fixed;
+  top: var(--margem-do-topo);
+  right: var(--margem);
+  display: flex;
+  flex-direction: column;
   gap: 8px;
-  max-height: 46vh;
-  margin: 8px 0 12px;
-  overflow-y: auto;
-  touch-action: pan-y;
-}
-
-.efeito {
-  display: grid;
-  gap: 2px;
-  min-height: 58px;
-  padding: 8px 14px;
+  width: min(340px, calc(100vw - 2 * var(--margem)));
+  max-height: calc(100dvh - 2 * var(--margem-do-topo));
+  padding: 12px;
   border: 1px solid var(--linha);
-  border-radius: 14px;
-  background: var(--vidro);
-  text-align: left;
-  opacity: 0.6;
+  border-radius: 18px;
+  background: rgb(18 13 10 / 0.78);
 }
 
-.efeito strong {
-  font-size: 16px;
+body:not([data-tela="efeitos"]) .efeitos {
+  display: none;
+}
+
+.efeitos-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.efeitos-topo h2 {
+  font-size: 20px;
+  font-weight: 1000;
+}
+
+.efeitos-fechar {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--destaque);
+  color: var(--texto-no-destaque);
+  font-size: 14px;
   font-weight: 900;
 }
 
-.efeito span {
+/* Dia e noite, Ligar e Desligar todos: cada par divide a largura. */
+.efeitos .escolhas {
+  flex-wrap: nowrap;
+}
+
+.efeitos .escolha {
+  flex: 1;
+  min-height: 40px;
+  padding: 0 10px;
+  font-size: 15px;
+}
+
+.efeitos-lista {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  touch-action: pan-y;
+}
+
+.chave {
+  display: grid;
+  grid-template: "nome trilho" "muda trilho" / 1fr 42px;
+  align-items: center;
+  column-gap: 10px;
+  width: 100%;
+  min-height: 43px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+}
+
+.chave:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.chave-nome {
+  grid-area: nome;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.chave-muda {
+  grid-area: muda;
   font-size: 13px;
   font-weight: 600;
+  line-height: 1.1;
+  opacity: 0.85;
 }
 
-.efeito[aria-pressed="true"] {
-  border-color: var(--destaque);
-  opacity: 1;
+.chave-trilho {
+  grid-area: trilho;
+  height: 24px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.25);
+  transition: background 0.2s;
 }
 
-.efeito[aria-pressed="true"] strong {
-  color: var(--destaque);
+.chave-trilho::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.2s;
 }
 
-.efeitos .menu-botoes {
-  justify-content: center;
+.chave[aria-checked="true"] .chave-trilho {
+  background: var(--destaque);
 }
 
-/* Com a lista aberta o fundo clareia: é olhando a rua que se vê o que cada efeito faz. */
-.pausa:has(.efeitos[open]) {
-  overflow-y: auto;
-  touch-action: pan-y;
-  background: linear-gradient(to top, rgb(14 9 6 / 0.72), rgb(14 9 6 / 0.18));
+.chave[aria-checked="true"] .chave-trilho::before {
+  transform: translateX(18px);
 }
 
-/* Celular deitado: a tela é baixa, então a pausa começa no alto e rola. */
-@media (max-height: 480px) {
-  .pausa:has(.efeitos[open]) {
-    align-content: start;
-    gap: 8px;
-    padding-block: 10px 16px;
+/* Tela baixa no computador: fica só o nome, pra os 12 caberem sem rolar. No dedo a chave continua grande, e a lista rola. */
+@media (max-height: 715px) and (pointer: fine) {
+  .chave {
+    grid-template: "nome trilho" / 1fr 42px;
+    min-height: 34px;
   }
 
-  .pausa:has(.efeitos[open]) .menu-titulo {
+  .chave-muda {
     display: none;
   }
+}
 
-  .efeitos-lista {
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-    max-height: none;
+/* Celular em pé: o painel vem de baixo e deixa a rua em cima. */
+@media (max-width: 560px) {
+  .efeitos {
+    inset: auto 0 0 0;
+    width: 100%;
+    max-height: 56dvh;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+    border-radius: 18px 18px 0 0;
   }
 }

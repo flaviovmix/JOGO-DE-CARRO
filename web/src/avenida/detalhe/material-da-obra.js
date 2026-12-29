@@ -3,15 +3,15 @@ import { vestirDeSol } from '../../ceu/material-com-sol.js';
 
 /**
  * O material de tudo o que é construído à mão: cada ponto traz a cor, o acabamento e que desenho leva (reboco,
- * vidro, telha, chapa, concreto, folhagem, pastilha, luz, vitrine, brise). `noite` vai de 0 a 1.
+ * vidro, telha, chapa, concreto, folhagem, pastilha, luz, vitrine, brise). `uNoite`, de 0 a 1, diz quantas luzes de dentro estão acesas.
  */
-export function criarMaterialDaObra(grao, sombraLarga, nivel, noite) {
+export function criarMaterialDaObra(grao, sombraLarga, nivel) {
   return vestirDeSol(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0, side: DoubleSide }), sombraLarga, {
     nome: 'obra',
     // O que olha pra cima não pega sombra nenhuma: leria a dele mesmo.
     sombra: 'vNormalDaObra.y > 0.5 ? 1.0 : lerSombraNaParede(vMundo, vNormalDaObra, vMundo.y - uNivelDoChao, vec2(2.0, 7.0))',
     acimaDoChao: 'vMundo.y - uNivelDoChao',
-    uniformes: { uRelevo: { value: grao }, uNoite: { value: noite }, uNivelDoChao: { value: nivel } },
+    uniformes: { uRelevo: { value: grao }, uNivelDoChao: { value: nivel } },
     declaraNoVertice: 'attribute vec3 cor;\nattribute vec4 acabamento;\nvarying vec3 vCorDaObra;\nflat varying vec4 vAcabamento;\nvarying vec2 vMedida;\nvarying vec3 vNormalDaObra;',
     vertice: [['#include <begin_vertex>', '#include <begin_vertex>\nvCorDaObra = cor;\nvAcabamento = acabamento;\nvMedida = uv;\nvNormalDaObra = normal;']],
     declaraNoFragmento: DECLARA,

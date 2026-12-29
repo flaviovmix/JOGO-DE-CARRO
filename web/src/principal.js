@@ -6,13 +6,15 @@ import { criarJogo } from './jogo.js';
 import { escolherLugar } from './lugares.js';
 import { criarMundo } from './mundo.js';
 import { criarVigiaDoRitmo, escolherPerfil } from './qualidade.js';
-import { ligarTodos } from './realismo/lista.js';
+import { EFEITOS, ligarTodos } from './realismo/lista.js';
 import { criarSom } from './som/som.js';
+import { montarEscolhaDaHora } from './tela/escolhas.js';
 import { criarMenu } from './tela/menu.js';
 import { criarPainelDosEfeitos } from './tela/painel-dos-efeitos.js';
 import { criarPainel } from './tela/painel.js';
 
 const PASSO_MAXIMO = 0.05;
+const TELAS_DO_JOGO = ['correndo', 'pausa', 'efeitos'];
 const ENXERGA_ATE = 26000; //   m: da Barra se vê a Pedra Branca e a Tijuca
 
 const barra = document.querySelector('.carregando-barra');
@@ -37,6 +39,8 @@ const acoes = {
   sair: () => { recomecar({ isAssistindo: true }); mudarDeTela('menu'); },
   voltar: () => { jogo.voltarPraPista(); perseguicao.soltar(); },
   camera: () => perseguicao.trocarVista(),
+  efeitos: () => mudarDeTela(document.body.dataset.tela === 'efeitos' ? 'correndo' : 'efeitos'),
+  hora: () => trocarHora(clima.horas.find(({ id }) => id !== clima.id)?.id),
   som: () => {
     const isLigado = som.alternar();
     document.querySelector('[data-acao="som"]').textContent = isLigado ? 'Som ligado' : 'Som desligado';
@@ -46,7 +50,8 @@ const controles = criarControles(document.querySelectorAll('[data-comando]'), { 
 // O celular começa sem o desfoque, que é o que mais pesa nele; no painel dá pra ligar.
 const ligados = { ...ligarTodos(), desfoque: perfil.temDesfoque };
 criarMenu(document, lugar, { aoEscolherLargada: (largadaPedida) => mudarDeLugar(largadaPedida) });
-const painelDosEfeitos = criarPainelDosEfeitos(document, clima, ligados, aplicarEfeitos);
+montarEscolhaDaHora(document, clima, trocarHora);
+const painelDosEfeitos = criarPainelDosEfeitos(document, ligados, { aoMudar: (novos) => mostrarADiferenca(() => aplicarEfeitos(novos)) });
 let ultimoInstante = 0;
 let isMudandoDeLugar = false;
 let isSemCarro = false; // só as fotos de prova escondem o carro
@@ -94,15 +99,30 @@ async function carregar() {
 /** Troca os efeitos ligados. Tudo muda por número: nenhum programa novo no meio do jogo. */
 function aplicarEfeitos(novos) {
   Object.assign(ligados, novos);
+  clima.mudar({ ligados });
   mundo.aplicar(ligados);
   quadro.aplicar(ligados);
+  painelDosEfeitos.mostrar();
+}
+
+/** Dia ou noite, com o carro no mesmo lugar. */
+function trocarHora(hora) {
+  mostrarADiferenca(() => clima.mudar({ hora }));
+}
+
+/** Com o jogo parado, a faixa de luz atravessa a tela: de um lado como estava, do outro como ficou. */
+function mostrarADiferenca(mudar) {
+  if (isParado()) {
+    desenhar(0);
+    quadro.cortina.guardar(renderer);
+  }
+  mudar();
 }
 
 /** O aparelho não acompanha nem com a tela menos nítida: sai o espelho da rua, que desenha a cena duas vezes. */
 function aliviar() {
   if (clima.molhado === 0) return;
   aplicarEfeitos({ reflexo: false });
-  painelDosEfeitos.mostrar();
 }
 
 /** Outra largada: monta o pedaço novo da avenida com o carro parado lá. */
@@ -118,12 +138,17 @@ function girar(instante) {
   const dt = Math.max(0, Math.min(PASSO_MAXIMO, (instante - ultimoInstante) / 1000));
   ultimoInstante = instante;
   ritmo.medir(dt);
-  const isParado = document.body.dataset.tela === 'pausa' || isMudandoDeLugar;
-  avancar(isParado ? 0 : dt);
-  desenhar(isParado ? 0 : dt);
+  const passo = isParado() || isMudandoDeLugar ? 0 : dt;
+  avancar(passo);
+  quadro.cortina.avancar(dt);
+  desenhar(passo);
 }
 
-/** Um passo do jogo. Com `dt` zero (pausa) o mundo congela. */
+function isParado() {
+  return ['pausa', 'efeitos'].includes(document.body.dataset.tela);
+}
+
+/** Um passo do jogo. Com `dt` zero (pausa, painel dos efeitos) o mundo congela. */
 function avancar(dt) {
   const { estado } = jogo;
   const comandos = controles.ler();
@@ -163,7 +188,7 @@ function mudarDeTela(tela) {
 }
 
 function acionar(acao) {
-  const isJogando = ['correndo', 'pausa'].includes(document.body.dataset.tela);
+  const isJogando = TELAS_DO_JOGO.includes(document.body.dataset.tela);
   if (isJogando) acoes[acao]();
   else if (acao === 'pausar') acoes.correr();
 }
@@ -173,15 +198,15 @@ function ligarBotoes() {
     botao.blur();
     acoes[botao.dataset.acao]();
   }));
-  const atalhos = { Escape: 'pausar', KeyP: 'pausar', KeyC: 'camera', Tab: 'camera', KeyM: 'som', KeyR: 'recomecar', Backspace: 'voltar' };
+  const atalhos = { Escape: 'pausar', KeyP: 'pausar', KeyC: 'camera', Tab: 'camera', KeyT: 'efeitos', KeyN: 'hora', KeyM: 'som', KeyR: 'recomecar', Backspace: 'voltar' };
   addEventListener('keydown', (evento) => {
     const acao = atalhos[evento.code];
-    const isJogando = ['correndo', 'pausa'].includes(document.body.dataset.tela);
-    if (!acao || !isJogando || (evento.code === 'Tab' && document.body.dataset.tela === 'pausa')) return;
+    const isJogando = TELAS_DO_JOGO.includes(document.body.dataset.tela);
+    if (!acao || !isJogando || (evento.code === 'Tab' && isParado())) return;
     evento.preventDefault();
     if (!evento.repeat) acoes[acao]();
   });
 }
 
 // Porta de prova: a conferência em qa/ anda o jogo sem esperar o relógio.
-globalThis.provaDoJogo = { jogo, som, lugar, mundo, tracado: lugar.tracado, ritmo, perseguicao, avancar, desenhar, girar, renderer, mudarDeLugar, aplicarEfeitos, esconderCarro: () => { isSemCarro = true; } };
+globalThis.provaDoJogo = { jogo, som, lugar, mundo, tracado: lugar.tracado, ritmo, perseguicao, avancar, desenhar, girar, renderer, mudarDeLugar, aplicarEfeitos, trocarHora, efeitos: EFEITOS, esconderCarro: () => { isSemCarro = true; } };

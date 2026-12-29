@@ -1,4 +1,5 @@
-import { CLIMAS_DA_AVENIDA, escolherClima } from '../ceu/climas.js';
+import { HORAS_DA_AVENIDA } from '../ceu/climas.js';
+import { criarTempo } from '../ceu/tempo.js';
 import { criarCronometroDeTravessia } from '../volta/cronometro.js';
 import { CAIXA_INICIAL_DA_SOMBRA, criarCenarioDaAvenida } from './cenario-da-avenida.js';
 import { criarChaoDaAvenida } from './chao-da-avenida.js';
@@ -26,7 +27,7 @@ export async function criarLugarDaAvenida(aoAvancar) {
   const largadas = LARGADAS.map(({ id, nome, km }) => ({ id, nome, s: km === null ? avenida.largada * avenida.passo : km * 1000 }));
   const chegada = avenida.chegada * avenida.passo;
   return {
-    id: 'avenida', nome: 'Avenida das Américas', credito: avenida.credito, dados, regiao, corte, clima: escolherClima(CLIMAS_DA_AVENIDA), climas: CLIMAS_DA_AVENIDA, largadas, chegada,
+    id: 'avenida', nome: 'Avenida das Américas', credito: avenida.credito, dados, regiao, corte, clima: criarTempo(HORAS_DA_AVENIDA), largadas, chegada,
     tracado: corte.regua,
     chao: criarChaoDaAvenida(corte),
     caixaDaSombra: CAIXA_INICIAL_DA_SOMBRA,

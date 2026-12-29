@@ -6,9 +6,9 @@ import { vestirDeSol } from '../ceu/material-com-sol.js';
  * que jeito de prédio é; janela, varanda, vitrine e telha são desenhadas por conta, sem textura nenhuma.
  * Os números dos jeitos são a ordem da lista JEITOS do exporta_pra_web.py.
  */
-/** `janelas`: de 0 a 1, quantas estão acesas. */
-export function criarMaterialDaFachada(grao, sombraLarga, janelas) {
-  const uniformes = { uRelevo: { value: grao }, uNoite: { value: janelas } };
+/** `uNoite`, de 0 a 1, diz quantas janelas estão acesas. */
+export function criarMaterialDaFachada(grao, sombraLarga) {
+  const uniformes = { uRelevo: { value: grao } };
   const material = vestirDeSol(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0 }), sombraLarga, {
     nome: 'fachada-da-avenida',
     // A parede pega a sombra do chão na frente dela (a árvore da calçada), só até a altura da árvore; o telhado, nenhuma.

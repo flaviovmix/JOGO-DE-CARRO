@@ -6,9 +6,10 @@ const POR_SEGUNDO = 70; //      por roda, na derrapada cheia
 const POEIRA = 1; //            somado no `extra`: a partícula é de terra, não de borracha
 
 /** Fumaça branca do pneu que derrapa e poeira de terra de quem sai da pista. */
-export function criarFumaca({ clima }, { fumaca: quantas }) {
+export function criarFumaca(clima, { fumaca: quantas }) {
   const fila = criarFilaDeParticulas(quantas);
-  const luz = clima.corDoSol.clone().multiplyScalar(0.55).add(clima.horizonteOposto.clone().multiplyScalar(0.75));
+  const luz = new Color();
+  clima.seguir(({ corDoSol, horizonteOposto }) => luz.copy(corDoSol).multiplyScalar(0.55).add(horizonteOposto.clone().multiplyScalar(0.75)));
   const uniformes = {
     ...UniformsLib.fog, uTempo: { value: 0 }, uLuz: { value: luz },
     uBorracha: { value: new Color(0.62, 0.62, 0.63) }, uTerra: { value: new Color(0.42, 0.3, 0.18) },

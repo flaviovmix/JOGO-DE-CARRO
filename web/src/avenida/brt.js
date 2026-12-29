@@ -1,4 +1,4 @@
-import { CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three';
+import { Color, CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three';
 import { criarCaixa, criarVareta } from '../carro/formas.js';
 import { juntar } from '../carro/roda.js';
 import { vestirTodosDeSol } from '../ceu/material-com-sol.js';
@@ -18,9 +18,14 @@ export function criarEstacoes({ avenida }, corte, { sombraLarga, clima }) {
     claro: new MeshStandardMaterial({ color: 0xcfd3d1, roughness: 0.55, metalness: 0.05, side: DoubleSide }),
     escuro: new MeshStandardMaterial({ color: 0x33383c, roughness: 0.55, metalness: 0.3, side: DoubleSide }),
     vidro: new MeshStandardMaterial({ color: 0x1c2b2e, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.55, side: DoubleSide }),
-    luz: new MeshStandardMaterial({ color: 0xffffff, emissive: 0xeaf4ff, emissiveIntensity: 0.25 + clima.janelas * 5 }),
+    luz: new MeshStandardMaterial({ color: 0xffffff, emissive: 0xeaf4ff }),
   };
   vestirTodosDeSol(materiais, sombraLarga);
+  const letreiroAceso = new Color();
+  clima.seguir(({ janelas, letreiros }) => {
+    materiais.luz.emissiveIntensity = 0.25 + janelas * 5;
+    letreiroAceso.setScalar(letreiros * 0.7);
+  });
 
   function montar({ de, ate, origem }) {
     return avenida.estacoes.filter((estacao) => estacao.de >= de && estacao.de < ate).map((estacao) => erguer(estacao, origem));
@@ -40,7 +45,7 @@ export function criarEstacoes({ avenida }, corte, { sombraLarga, clima }) {
       malha.castShadow = nomeDoMaterial !== 'vidro';
       malha.receiveShadow = true;
       return malha;
-    }), ...porLetreiros(nome, comprimento, clima.letreiros));
+    }), ...porLetreiros(nome, comprimento, letreiroAceso));
     estacao.userData.isEstacao = true;
     return estacao;
   }
@@ -84,14 +89,16 @@ function criarVenezianas(mastros, entre, parede) {
   )));
 }
 
-function porLetreiros(nome, comprimento, letreiros) {
+/** `aceso` é uma cor só pra todas as estações: ela muda e todos os letreiros acompanham. */
+function porLetreiros(nome, comprimento, aceso) {
   const desenho = pintar(900, 130, (pincel, l, a) => {
       pincel.fillStyle = '#1257b8';
       pincel.fillRect(0, 0, l, a);
       pincel.fillStyle = '#f4f4f0';
       escreverQueCaiba(pincel, `BRT  ${nome}`, l / 2, a / 2 + 4, l - 60, 86, 'center');
   });
-  const material = new MeshStandardMaterial({ map: desenho, roughness: 0.5, side: DoubleSide, emissive: 0xffffff, emissiveMap: desenho, emissiveIntensity: letreiros * 0.7 });
+  const material = new MeshStandardMaterial({ map: desenho, roughness: 0.5, side: DoubleSide, emissiveMap: desenho });
+  material.emissive = aceso;
   return [-1, 1].map((ponta) => {
     const letreiro = new Mesh(new PlaneGeometry(4.6, 0.66), material);
     letreiro.position.set(0, PISO + TETO + 0.55, ponta * (comprimento / 2 + 1.55));

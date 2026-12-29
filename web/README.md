@@ -20,7 +20,7 @@ No endereço:
 
 | O quê | Como |
 |---|---|
-| O clima | `?clima=sol`, `chuva` ou `noite` (também no menu) |
+| Dia ou noite | `?clima=dia` ou `noite`, pra já abrir assim (também no menu e no painel dos efeitos) |
 | A pista de teste | `?lugar=pista` |
 | A qualidade | `?qualidade=alta`, `media` ou `leve`; sem isso, a placa boa fica na alta, a que vem no processador na média e o celular na leve |
 
@@ -34,7 +34,9 @@ No endereço:
 | Freio de mão, pra derrapar | Espaço | B | botão Derrapa |
 | Trocar a câmera | C ou Tab | Y | botão Câmera |
 | Voltar pra pista | Backspace | Voltar | botão Voltar pra pista |
-| Pausa, com os 12 efeitos | Esc ou P | Menu | botão Pausa |
+| O painel dos 12 efeitos | T | | botão 12 efeitos |
+| Dia ou noite, na hora | N | | botão Dia ou noite |
+| Pausa | Esc ou P | Menu | botão Pausa |
 | Largar de novo | R | | na pausa |
 
 ## O que tem em cada pasta
@@ -46,16 +48,17 @@ No endereço:
 | `src/pistas/`, `src/pista/`, `src/cenario/` | a pista de teste: a descrição dela, o traçado e o cenário |
 | `src/direcao/` | a física, os números do carro (`numeros-do-carro.js`), os controles, a câmera e o piloto de teste |
 | `src/carro/` | o carro, feito em código |
-| `src/ceu/` | os climas, as nuvens, a neblina, a sombra larga e a luz dos postes |
+| `src/ceu/` | as horas (`climas.js`), o tempo vivo que todo mundo lê (`tempo.js`), as nuvens, a neblina, a sombra larga e a luz dos postes |
 | `src/realismo/` | a lista dos 12 efeitos e o chão molhado |
 | `src/efeitos/` | chuva, água do pneu, fumaça, fogo, faísca e marca de pneu |
-| `src/imagem/` | a ordem de um quadro: reflexo, cena, luz no ar, borrão, brilho e lente |
+| `src/imagem/` | a ordem de um quadro: reflexo, cena, luz no ar, borrão, brilho, lente e a faixa de luz que mostra o antes e o depois |
 | `src/volta/`, `src/som/`, `src/tela/` | cronômetro e fantasma; o som, feito na hora; menu, painel e efeitos |
 | `dados/avenida/` | o mapa pronto pro jogo, gerado por `pecas/avenida/exporta_pra_web.py` |
 | `qa/` | as provas |
 
-Clima novo é um item em `src/ceu/climas.js`. Efeito novo entra em `src/realismo/lista.js`, e cada peça que muda com ele
-tem um `aplicar(ligados)`.
+Hora nova (o fim de tarde, por exemplo) é um item em `src/ceu/climas.js`. Quem acende ou muda de cor com a hora se inscreve
+com `clima.seguir`: a troca acontece com o carro andando, sem recarregar. Efeito novo entra em `src/realismo/lista.js`, e cada
+peça que muda com ele tem um `aplicar(ligados)`.
 
 ## Refazer os dados da avenida
 
@@ -85,8 +88,9 @@ node qa/confere-tracado.mjs <json>         o traçado da pista de teste contra o
 As que abrem, uma de cada vez, com o servidor ligado:
 
 ```
-node qa/telas.cjs <pasta> [tela] [busca]   menu, correndo e pausa; confere botão fora da tela ou pequeno
-node qa/efeitos.cjs <pasta> [clima]        cada efeito desligado e ligado, no mesmo lugar
+node qa/telas.cjs <pasta> [tela] [busca]   menu, correndo, pausa e painel; confere botão fora da tela ou pequeno
+node qa/efeitos.cjs <pasta> [dia,noite] [km]   desliga um efeito por vez e mede quanto a tela muda; menos de 0,5% é falha
+node qa/painel.cjs <pasta> [dele|empe|celular]   o painel pelo caminho de quem joga: abre, desliga, troca a hora, volta
 node qa/olha.cjs <pasta> <metros:graus:altura,...> [busca]   a rua sem o carro, como no Street View
 node qa/estaciona.cjs <pasta> [lugar]      entra dirigindo no barrashopping, no americas ou no recreio e bate na parede
 node qa/chegada.cjs <pasta> [busca]        do Jardim Oceânico ao Joá: cronômetro, aviso, recorde
@@ -95,7 +99,7 @@ node qa/toque.cjs [celular|empe]           joga com dois dedos
 node qa/freio-de-mao.cjs [busca]           a derrapada na avenida
 node qa/engasgos.cjs [segundos] [busca] [tela]   corre de verdade e lista cada quadro lento
 node qa/ritmo.cjs [tela] [segundos] [freio] [busca]   quadros por segundo
-node qa/na-placa-certa.cjs <pasta> [clima,clima]   janela de verdade, como o jogar.cmd: placa, ritmo e efeitos
+node qa/na-placa-certa.cjs <pasta> [dia,noite]   janela de verdade, como o jogar.cmd: placa, ritmo e efeitos
 node qa/quanto-pesa.cjs [busca] [efeito,efeito]    milissegundos de cada quadro, com e sem cada efeito
 node qa/onde-gasta.cjs [tela] [busca]      que função gasta o tempo do processador
 node qa/som.cjs [busca]                    volume e tom, sem tocar nada

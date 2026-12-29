@@ -228,5 +228,6 @@ const NORMAL = /* glsl */`
 float perto = 1.0 / (1.0 + length(vMundo - cameraPosition) * 0.05);
 vec3 graoNoMundo = vec3((grao.r - 0.5) * 1.5, 0.0, (grao.g - 0.5) * 1.5) * perto * relevoForte * uNormais * mix(1.0, mix(0.5, 0.07, poca), quantoMolha);
 graoNoMundo.xz += abrirAneis(lugar) * 0.16 * uChuva * quantoMolha * perto * step(length(vMundo - cameraPosition), 45.0) * uNormais;
+graoNoMundo.xz += entortarAgua(lugar) * quantoMolha;
 normal = normalize(normal + (viewMatrix * vec4(graoNoMundo, 0.0)).xyz);
 `;

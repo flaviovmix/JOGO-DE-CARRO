@@ -15,12 +15,13 @@ export function criarPinturaDaCarroceria(sombraLarga, { cor, faixa, filete }) {
   vestirDeSol(material, sombraLarga, {
     nome: 'carroceria',
     uniformes,
-    declaraNoVertice: 'varying vec3 vCarro;\nvarying vec3 vNormalDoCarro;',
-    vertice: [['#include <begin_vertex>', '#include <begin_vertex>\nvCarro = position;\nvNormalDoCarro = normal;']],
-    declaraNoFragmento: DECLARA,
+    declaraNoVertice: 'varying vec3 vCarro;\nvarying vec3 vNormalDoCarro;\nvarying mat3 vDoCarroPraVista;',
+    vertice: [['#include <begin_vertex>', '#include <begin_vertex>\nvCarro = position;\nvNormalDoCarro = normal;\nvDoCarroPraVista = normalMatrix;']],
+    declaraNoFragmento: DECLARA + GOTAS,
     fragmento: [
       ['#include <map_fragment>', DESENHO],
       ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, asperezaDaPeca, quantoDaPeca);'],
+      ['#include <clearcoat_normal_fragment_maps>', MOLHAR],
       ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += luzDaPeca;'],
       ['#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= 1.0 - quantoDaPeca * smoothstep(0.2, 0.6, asperezaDaPeca);'],
       ['#include <opaque_fragment>', 'outgoingLight *= escuroDeBaixo;\n#include <opaque_fragment>'],
@@ -74,6 +75,51 @@ float cheio(float distancia) {
 float risco(float distancia, float grossura) {
   float borda = max(fwidth(distancia), 0.0004);
   return (1.0 - smoothstep(grossura - borda, grossura + borda, abs(distancia))) * min(1.0, grossura * 2.5 / borda);
+}
+`;
+
+const GOTAS = /* glsl */`
+varying mat3 vDoCarroPraVista;
+uniform float uMolhado;
+uniform float uTempo;
+
+vec3 sortearGotaDoCarro(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.103, 0.0973));
+  q += dot(q, q.yxz + 33.33);
+  return fract((q.xxy + q.yzz) * q.zyx);
+}
+
+// Gotas de um tamanho: xy é o tombo da água naquele ponto, z diz se tem gota ali.
+vec3 porGotas(vec2 p, float porMetro, float escorre) {
+  vec2 grade = p * porMetro;
+  float coluna = floor(grade.x);
+  grade.y += uTempo * escorre * sortearGotaDoCarro(vec2(coluna, 7.0)).x;
+  vec3 sorte = sortearGotaDoCarro(vec2(coluna, floor(grade.y)));
+  float raio = (0.14 + 0.3 * sorte.z) * step(0.35, sorte.x);
+  vec2 ate = (fract(grade) - 0.5 - (sorte.yz - 0.5) * (1.0 - 2.0 * raio)) / max(raio, 0.001);
+  float longe = length(ate);
+  float some = 1.0 - smoothstep(0.35, 0.9, fwidth(grade.x) / max(raio, 0.001)); // de longe a gota é menor que o ponto da tela
+  return vec3(ate * longe, 1.0 - smoothstep(0.85, 1.0, longe)) * step(0.01, raio) * some;
+}
+`;
+
+/** A água em gotas na lataria: é relevo, então vive no mapa de normais. O verniz tem a normal dele, e a gota mexe nas duas. */
+const MOLHAR = /* glsl */`
+#include <clearcoat_normal_fragment_maps>
+if (uMolhado * uNormais > 0.5 && gl_FrontFacing) {
+  vec3 praOnde = abs(vNormalDoCarro);
+  bool isDeitada = praOnde.y > 0.55;
+  bool isDoLado = !isDeitada && praOnde.x > praOnde.z;
+  vec2 naChapa = isDeitada ? vCarro.xz : isDoLado ? vCarro.zy : vCarro.xy;
+  vec3 miudas = porGotas(naChapa, 58.0, 0.0);
+  vec3 grossas = porGotas(naChapa + 5.3, 27.0, isDeitada ? 0.0 : 2.6);
+  vec3 gota = grossas.z > 0.02 ? grossas : miudas;
+  vec3 tombo = isDeitada ? vec3(gota.x, 0.0, gota.y) : isDoLado ? vec3(0.0, gota.y, gota.x) : vec3(gota.xy, 0.0);
+  vec3 daGota = vDoCarroPraVista * tombo * gota.z * 1.5;
+  normal = normalize(normal + daGota);
+  clearcoatNormal = normalize(clearcoatNormal + daGota);
+  // A gota é uma lente: a borda dela escurece o que está embaixo.
+  diffuseColor.rgb *= 1.0 - 0.42 * gota.z * smoothstep(0.25, 0.95, length(gota.xy));
 }
 `;
 

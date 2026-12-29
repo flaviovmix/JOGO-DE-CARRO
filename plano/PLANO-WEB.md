@@ -10,12 +10,13 @@ O jogo do Unreal vira um jogo de navegador, no computador e no celular, com o me
 | 28/12/2026 | *"tenta buscar como é a a Avenida das Américas, tipo ver no google maps ou algo assim e tentar fazer o mais parecido possível"* |
 | 28/12/2026 | *"eu não preciso aprovar para seguir trabalhando, terminando me envia o barrashoppint mas pode seguir com o resto da pista"* |
 | 29/12/2026 | *"fazer todos os detalhes que tu conseguir pra deixar a parte do barra shopping o mais parecisa possivel, estacionamento, as pistas que chega nele, posto de gasolina, alvorada, tudo desde do infobarra até o terceito brt depois dele"* |
+| 29/12/2026 | *"lá nós temos um menu que ligo ou desligo o efeito, eu quero um aqui também, pois não estou vendo todos ao mesmo tempo, e quero que mantenha um dia e noite"* (lá: o Corrida na chuva) |
 
 **A avenida é o jogo.** A pista de teste continua inteira em `?lugar=pista`.
 
 ## Estado em 29/12/2026 (notebook NITRO)
 
-A avenida toda, os três climas e os 12 efeitos estão feitos, e o detalhe em volta da avenida vai do km 1,2 ao 24, onde
+A avenida toda, o dia, a noite e os 12 efeitos estão feitos, e o detalhe em volta da avenida vai do km 1,2 ao 24, onde
 ela sobe pro viaduto da Joatinga; dali ao túnel do Joá os morros são de mata. Tudo provado por robô.
 **Ninguém dirigiu com a mão ainda.**
 Nada foi enviado nem publicado: está em commits locais, no ramo `versao-web`.
@@ -203,25 +204,34 @@ o chão do estacionamento é asfalto pra roda, e grade, parede e beira de viadut
 
 ## Os 12 efeitos
 
-Cada um liga e desliga na pausa, em "Os 12 efeitos". Tudo por número, sem tirar peça da cena.
+Ele não via todos ao mesmo tempo, e estava certo. Medido no km 16,3, desligando um por vez: de dia cinco não mudavam nada na tela
+(reflexo, partículas, luz no ar, desfoque com o jogo parado e gota na lente), e de noite quatro. Agora os 12 mudam a tela
+juntos, de dia e de noite, e a prova `qa/efeitos.cjs` falha se algum sumir.
+
+**O painel:** botão "12 efeitos" na tela, tecla T ou pela pausa. O jogo para, a rua fica à vista, cada chave liga ou desliga
+um efeito e a faixa de luz atravessa a tela mostrando o antes e o depois, como no Corrida na chuva. Dia e noite trocam ali
+mesmo, no menu ou na tecla N, com o carro no mesmo lugar e sem recarregar.
+
+**A água vem dos efeitos:** Partículas faz chover, Reflexo molha a rua, Gota na lente molha a câmera. Com os três desligados
+volta o dia seco de antes. O tempo fechado e cinza que havia no menu saiu: a chuva agora cai no dia e na noite. A chuva muda a
+imagem e o som, não a aderência.
+
+Tudo liga e desliga por número, sem tirar peça da cena.
 
 | # | Efeito | Como entrou aqui |
 |---|---|---|
 | 1 | Malha detalhada | o hatch em código e os carros do trânsito; desligado, voltam as caixas |
 | 2 | Materiais físicos | pintura com verniz, cromo, vidro e borracha |
-| 3 | Mapa de normais | asfalto, mureta, fachada, mata e água |
+| 3 | Mapa de normais | gota de chuva na lataria e no vidro, asfalto (o farol acende o grão), mureta, fachada, mata e água |
 | 4 | Multidão | gente na calçada, no ponto e na estação (guarda-chuva na chuva), árvores e grama |
-| 5 | Sombras | a de perto e a das árvores e dos prédios |
-| 6 | Nuvens com volume | um céu por clima |
+| 5 | Sombras | a de perto e a das árvores e dos prédios; de noite a copa tapa também a luz do poste |
+| 6 | Nuvens com volume | três céus pintados no carregamento: dia, dia de chuva e noite |
 | 7 | Reflexo no molhado | **adaptado:** a receita só vale pra chão plano. Aqui o espelho encosta na rua logo à frente do carro, com a ladeira dela, e perde força onde o chão foge dele |
 | 8 | Partículas | chuva, água do pneu (nosso e dos vizinhos), fumaça, faísca |
-| 9 | Luz no ar | o facho dos postes na chuva, à noite e no túnel; de dia, o raio do sol |
+| 9 | Luz no ar | de noite e no túnel, o facho das lâmpadas; de dia, o sol que passa entre as copas (o raio em leque só existe com o sol na frente, e ele fica atrás de quem vai pra Zona Sul) |
 | 10 | Brilho | mais forte à noite |
-| 11 | Desfoque de movimento | no celular começa desligado, porque pesa |
-| 12 | Gota na lente | **só na chuva**, e some dentro do túnel |
-
-Os efeitos 7 e 12 precisam de água: por isso o menu ganhou três climas, **Tarde de sol, Chuva e Noite** (rua molhada
-depois da chuva). A chuva muda a imagem e o som, não a aderência: a direção aprovada é a mesma nos três.
+| 11 | Desfoque de movimento | no celular começa desligado, porque pesa; com o jogo parado fica o borrão do último quadro andando |
+| 12 | Gota na lente | some dentro do túnel |
 
 ## As medidas
 
@@ -246,6 +256,10 @@ aparelho não acompanha nem com a tela menos nítida, o jogo desliga o reflexo s
 
 Dentro do trecho do BarraShopping: 60 quadros nos três climas e, a 246 km/h no sol, nenhum quadro acima de 25 ms; cada quadro ocupa a placa boa por 8 ms dos 16,6. Na placa da Intel, 24 ms, igual a antes.
 
+Com os 12 juntos (29/12, notebook **na bateria**, placa freada, km 15,5 ao 15,9): de dia três corridas a 60 quadros sem nenhum
+acima de 25 ms; de noite uma com três e a outra sem nenhum. A versão de antes, na chuva e na mesma hora: zero, zero e quatro.
+Trocar dia e noite ou desligar tudo dirigindo não passa de 17 ms. Na tomada e no celular esta versão ainda não foi medida.
+
 Carregamento: 5 a 8 segundos na primeira vez (eram 15), com 5,1 MB de mapa.
 
 ## Falta
@@ -262,6 +276,7 @@ Carregamento: 5 a 8 segundos na primeira vez (eram 15), com 5,1 MB de mapa.
 3. Prédio segura o carro; árvore e carro do trânsito na avenida, não.
 4. No celular o carro acelera sozinho.
 5. Cada lugar de sair guarda o próprio recorde.
+6. O jogo abre de dia com os 12 ligados, então abre com sol e chuva. Quem quer o dia seco desliga Reflexo, Partículas e Gota na lente.
 
 ## Pegadinhas pagas
 
@@ -291,4 +306,10 @@ Carregamento: 5 a 8 segundos na primeira vez (eram 15), com 5,1 MB de mapa.
     tem duas camadas (construção e planta) pra parede poder fazer a conta certa com a da planta. E coisa rente ao chão, como o meio-fio,
     não entra no carimbo: riscava a parede da frente.
 17. A rua que cai na emenda de duas partes do mapa vem nas duas: sem tirar a repetida, um carro anda dentro do outro.
-18. Material que só aparece no fim da avenida a placa prepara na hora, e o jogo dá um tranco: entra em `amostras.js`.
+18. Provar efeito cada um no lugar e no clima em que ele aparece melhor esconde que eles não aparecem juntos: a prova agora é num
+    lugar só, com todos ligados.
+19. Notebook na bateria freia a placa: o mesmo quadro que levava 6 a 9 ms leva 12 a 14. Antes de culpar o código, medir a versão
+    de antes na mesma hora, alternando.
+20. Cor de material e número de neblina o three copia por material. Pra trocar a hora sem percorrer a cena: cor compartilhada
+    (`material.emissive = aceso`) e, na neblina, objeto simples em vez de vetor, que ele não duplica.
+21. Material que só aparece no fim da avenida a placa prepara na hora, e o jogo dá um tranco: entra em `amostras.js`.

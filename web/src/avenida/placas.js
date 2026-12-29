@@ -1,4 +1,4 @@
-import { CanvasTexture, CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
+import { CanvasTexture, Color, CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
 import { escreverBonito } from './nomes.js';
 
 const AVISO_ANTES_DO_MARCO = 380; //    m: a placa verde vem antes do lugar
@@ -9,7 +9,9 @@ const RUMOS = [
 ];
 
 /** Placa verde de rumo em poste curvo, placa azul do BRT na estação e o limite de velocidade. */
-export function criarPlacas(avenida, corte, metal, { letreiros }) {
+export function criarPlacas(avenida, corte, metal, clima) {
+  const acesa = new Color(); // uma cor só pra todas as chapas
+  clima.seguir(({ letreiros }) => acesa.setScalar(letreiros * 0.22));
   const hasteAlta = new CylinderGeometry(0.09, 0.13, 6.2, 10).translate(0, 3.1, 0);
   const braco = new CylinderGeometry(0.07, 0.09, 3.1, 8).rotateZ(1.25).translate(-1.45, 6.6, 0);
   const hasteBaixa = new CylinderGeometry(0.035, 0.035, 2.6, 8).translate(0, 1.3, 0);
@@ -35,7 +37,9 @@ export function criarPlacas(avenida, corte, metal, { letreiros }) {
 
   /** De noite a película da placa devolve a luz do farol: ela fica legível sem acender como letreiro. */
   function criarChapa(desenho) {
-    return new MeshStandardMaterial({ map: desenho, roughness: 0.45, side: DoubleSide, emissive: 0xffffff, emissiveMap: desenho, emissiveIntensity: letreiros * 0.22 });
+    const chapa = new MeshStandardMaterial({ map: desenho, roughness: 0.45, side: DoubleSide, emissiveMap: desenho });
+    chapa.emissive = acesa;
+    return chapa;
   }
 
   function fincar({ s, tipo, desenho, tamanho }, origem) {

@@ -7,46 +7,62 @@ const FATIAS = 16;
 const ALCANCE_DA_SOMBRA = 26;
 const RAIO_DA_CUPULA = 2700;
 
-/** O céu é pintado uma vez, no carregamento, e vira imagem parada. O sol faz a sombra de perto, em volta do carro. */
+/**
+ * Cada céu (dia, dia de chuva, noite) é pintado uma vez, no carregamento, e vira imagem parada: trocar de hora é trocar de
+ * imagem. O sol, ou a lua, faz a sombra de perto, em volta do carro.
+ */
 export function criarCeu(renderer, cena, clima, { larguraDoPanorama, passosDaNuvem, tamanhoDaSombra }) {
-  const panorama = criarPanorama(larguraDoPanorama);
-  const cupula = criarCupula(panorama.texture);
-  const sol = criarSol(clima, tamanhoDaSombra);
+  const panoramas = new Map(clima.listarCeus().map((ceu) => [ceu.ceu, { panorama: criarPanorama(larguraDoPanorama), pincel: criarPasse(CEU_EM_PANORAMA, criarUniformes(ceu, passosDaNuvem)), limpo: null, reflexo: null }]));
+  const cupula = criarCupula();
+  const sol = criarSol(tamanhoDaSombra);
   cena.add(cupula, sol, sol.target);
   [cupula, sol].forEach((peca) => peca.layers.enable(NO_REFLEXO));
-  let semNuvens = null;
+  let temNuvens = true;
+  let temSombras = true;
 
-  // O programa das nuvens é o mais pesado de montar: começa logo, enquanto a avenida é erguida.
-  const pincel = criarPasse(CEU_EM_PANORAMA, criarUniformes(clima, passosDaNuvem));
-  const pincelPronto = pincel.montarPrograma(renderer, panorama);
+  // O programa das nuvens é o mais pesado de montar: começa logo, enquanto a avenida é erguida. Os céus dividem o mesmo.
+  const ceus = [...panoramas.values()];
+  const pincelPronto = ceus[0].pincel.montarPrograma(renderer, ceus[0].panorama);
 
   /** Pinta em fatias pra tela não travar; `aoAvancar` recebe de 0 a 1. */
   async function pintar(aoAvancar, respirar) {
     await pincelPronto;
-    for (let fatia = 0; fatia < FATIAS; fatia += 1) {
-      pintarFatia(renderer, pincel, panorama, fatia);
-      aoAvancar((fatia + 1) / FATIAS);
-      await respirar();
+    for (const [i, { panorama, pincel }] of ceus.entries()) {
+      for (let fatia = 0; fatia < FATIAS; fatia += 1) {
+        pintarFatia(renderer, pincel, panorama, fatia);
+        aoAvancar((i + (fatia + 1) / FATIAS) / ceus.length);
+        await respirar();
+      }
     }
+    // O que cada céu joga de luz nas coisas.
     const reflexos = new PMREMGenerator(renderer);
-    cena.environment = reflexos.fromEquirectangular(panorama.texture).texture;
-    cena.environmentIntensity = clima.luzAmbiente;
+    panoramas.forEach((pronto) => { pronto.reflexo = reflexos.fromEquirectangular(pronto.panorama.texture).texture; });
     reflexos.dispose();
-    pincel.dispose();
+    clima.seguir(vestir);
   }
 
-  /** O céu limpo só é pintado se alguém desligar as nuvens. */
+  function vestir() {
+    const agora = panoramas.get(clima.ceu);
+    if (!temNuvens) agora.limpo ??= pintarSemNuvens(agora.pincel);
+    cupula.material.uniforms.uPanorama.value = (temNuvens ? agora.panorama : agora.limpo).texture;
+    cena.environment = agora.reflexo;
+    cena.environmentIntensity = clima.luzAmbiente;
+    sol.color.copy(clima.corDoSol);
+    sol.intensity = clima.luzDoSol;
+    sol.shadow.intensity = temSombras && clima.temSombraDePerto ? 1 : 0;
+  }
+
+  /** O céu limpo só é pintado se alguém desligar as nuvens. O pincel fica guardado: montar outro travava o jogo por um segundo. */
   function aplicar({ nuvens, sombras }) {
-    if (!nuvens && !semNuvens) semNuvens = pintarSemNuvens();
-    cupula.material.uniforms.uPanorama.value = (nuvens ? panorama : semNuvens).texture;
-    sol.shadow.intensity = sombras && clima.temSombraDePerto ? 1 : 0;
+    [temNuvens, temSombras] = [nuvens, sombras];
+    vestir();
   }
 
-  function pintarSemNuvens() {
+  function pintarSemNuvens(pincel) {
     const limpo = criarPanorama(larguraDoPanorama);
-    const semNada = criarPasse(CEU_EM_PANORAMA, { ...criarUniformes(clima, 1), uCobertura: { value: 0 } });
-    semNada.pintar(renderer, limpo);
-    semNada.dispose();
+    pincel.uniformes.uCobertura.value = 0;
+    pincel.uniformes.uPassos.value = 1;
+    pincel.pintar(renderer, limpo);
     return limpo;
   }
 
@@ -59,7 +75,7 @@ export function criarCeu(renderer, cena, clima, { larguraDoPanorama, passosDaNuv
     sol.position.set(px, y, pz).addScaledVector(clima.direcaoDoSol, 60);
   }
 
-  return { pintar, acompanhar, aplicar, panorama: panorama.texture };
+  return { pintar, acompanhar, aplicar };
 }
 
 function criarPanorama(largura) {
@@ -68,11 +84,11 @@ function criarPanorama(largura) {
   return panorama;
 }
 
-function criarUniformes(clima, passos) {
+function criarUniformes(ceu, passos) {
   return {
-    uSol: { value: clima.direcaoDoSol }, uCorDoSol: { value: clima.corDoSol }, uAlto: { value: clima.alto },
-    uHorizonte: { value: clima.horizonte }, uHorizonteOposto: { value: clima.horizonteOposto },
-    uSombraDaNuvem: { value: clima.sombraDaNuvem }, uCobertura: { value: clima.cobertura }, uDensidade: { value: clima.densidade }, uPassos: { value: passos },
+    uSol: { value: ceu.direcaoDoSol }, uCorDoSol: { value: ceu.corDoSol }, uAlto: { value: ceu.alto },
+    uHorizonte: { value: ceu.horizonte }, uHorizonteOposto: { value: ceu.horizonteOposto },
+    uSombraDaNuvem: { value: ceu.sombraDaNuvem }, uCobertura: { value: ceu.cobertura }, uDensidade: { value: ceu.densidade }, uPassos: { value: passos },
   };
 }
 
@@ -83,9 +99,9 @@ function pintarFatia(renderer, pincel, panorama, fatia) {
   pincel.pintar(renderer, panorama);
 }
 
-function criarCupula(panorama) {
+function criarCupula() {
   const material = new ShaderMaterial({
-    uniforms: { uPanorama: { value: panorama } },
+    uniforms: { uPanorama: { value: null } },
     side: BackSide,
     depthWrite: false,
     vertexShader: /* glsl */`
@@ -110,8 +126,8 @@ function criarCupula(panorama) {
   return cupula;
 }
 
-function criarSol(clima, tamanhoDaSombra) {
-  const sol = new DirectionalLight(clima.corDoSol, clima.luzDoSol);
+function criarSol(tamanhoDaSombra) {
+  const sol = new DirectionalLight();
   sol.castShadow = true;
   sol.shadow.mapSize.set(tamanhoDaSombra, tamanhoDaSombra);
   Object.assign(sol.shadow.camera, { left: -ALCANCE_DA_SOMBRA, right: ALCANCE_DA_SOMBRA, top: ALCANCE_DA_SOMBRA, bottom: -ALCANCE_DA_SOMBRA, near: 5, far: 140 });

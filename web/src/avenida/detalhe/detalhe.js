@@ -23,7 +23,7 @@ const ABAIXO_DA_RUA = 0.06; // o mesmo do corte.js
 export function criarDetalhe(dados, corte, { grao, sombraLarga, clima, perfil, rua, frota }) {
   const { planicie, partes } = dados;
   const nivel = corte.lerChao((planicie.de + planicie.ate) / 2) - ABAIXO_DA_RUA;
-  const material = criarMaterialDaObra(grao, sombraLarga, nivel, clima.janelas);
+  const material = criarMaterialDaObra(grao, sombraLarga, nivel);
   const chao = criarChaoDoDetalhe(dados, nivel, grao, sombraLarga);
   const agulhas = criarAgulhas(dados, corte, rua.material);
   const construcoes = criarConstrucoes(dados, corte, nivel, material, sombraLarga, clima);
@@ -66,8 +66,9 @@ export function criarDetalhe(dados, corte, { grao, sombraLarga, clima, perfil, r
 function criarPosteDePatio(sombraLarga, clima) {
   const materiais = {
     metal: new MeshStandardMaterial({ color: 0x9aa1a5, roughness: 0.5, metalness: 0.4 }),
-    luz: new MeshStandardMaterial({ color: 0xe8ecee, emissive: 0xf4f7ff, emissiveIntensity: clima.lampadas * 22 }),
+    luz: new MeshStandardMaterial({ color: 0xe8ecee, emissive: 0xf4f7ff }),
   };
+  clima.seguir(({ lampadas }) => { materiais.luz.emissiveIntensity = lampadas * 22; });
   vestirTodosDeSol(materiais, sombraLarga);
   const bracos = [0, 1, 2, 3].map((i) => (i * Math.PI) / 2);
   return [

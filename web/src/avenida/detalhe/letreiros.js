@@ -14,7 +14,7 @@ const FOLGA = 6;
  * Um letreiro é { texto, alto, largo, fundo, letra, desenho }; sem fundo são letras soltas. `desenho` é uma pintura própria
  * (painel de propaganda, placa de rumo): recebe o pincel e o tamanho.
  */
-export function criarLetreiros(lista, sombraLarga, { letreiros: aceso }) {
+export function criarLetreiros(lista, sombraLarga, clima) {
   const unicos = [...new Map(lista.map((letreiro) => [darChave(letreiro), letreiro])).values()];
   const { casas, altura } = arrumarNaFolha(unicos);
   const folha = pintar(LARGURA_DA_FOLHA, altura, (pincel) => casas.forEach(({ letreiro, x, y, largura, altura: alto }) => {
@@ -28,8 +28,9 @@ export function criarLetreiros(lista, sombraLarga, { letreiros: aceso }) {
   }));
   const material = vestirDeSol(new MeshStandardMaterial({
     map: folha, roughness: 0.5, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: 2,
-    emissive: 0xffffff, emissiveMap: folha, emissiveIntensity: 0.1 + aceso,
+    emissive: 0xffffff, emissiveMap: folha,
   }), sombraLarga, { nome: 'letreiro', sombra: '1.0' });
+  clima.seguir(({ letreiros }) => { material.emissiveIntensity = 0.1 + letreiros; });
   const onde = new Map(casas.map(({ letreiro, x, y, largura, altura: alto }) => [darChave(letreiro), [x / LARGURA_DA_FOLHA, 1 - (y + alto) / altura, (x + largura) / LARGURA_DA_FOLHA, 1 - y / altura]]));
 
   /** Uma prancheta por pedaço da avenida: junta os letreiros dele numa malha. */

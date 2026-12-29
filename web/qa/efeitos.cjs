@@ -1,82 +1,83 @@
-// Fotografa cada um dos 12 efeitos duas vezes no mesmo lugar: sem ele e com ele (os outros onze ligados nas duas).
-//   node qa/efeitos.cjs <pasta> [clima] [efeito,efeito...]     clima: sol, chuva ou noite
+// Os 12 efeitos aparecem ao mesmo tempo? Para o carro num lugar só, com tudo ligado, desliga um por vez e mede quanto a
+// imagem muda, de dia e de noite, trocando a hora sem recarregar. Efeito que não muda nada é efeito que ninguém vê.
+//   node qa/efeitos.cjs <pasta> [dia,noite] [km] [km/h]
+const fs = require('node:fs');
 const path = require('node:path');
 const { abrirJogo, contarErros } = require('./navegador.cjs');
 
-/** Onde cada efeito aparece melhor. `kmh` é a velocidade do carro na foto; `vista` põe a câmera em volta dele. */
-const CENAS = {
-  malha: { clima: 'sol', s: 17360, kmh: 0, vista: { graus: 150, longe: 5.2, altura: 1.35 } },
-  materiais: { clima: 'sol', s: 17360, kmh: 0, vista: { graus: 28, longe: 4.6, altura: 1.1 } },
-  normais: { clima: 'sol', s: 21060, kmh: 0, vista: { graus: 38, longe: 4.4, altura: 0.55, mira: -0.15 } },
-  multidao: { clima: 'sol', s: 18590, kmh: 60 },
-  sombras: { clima: 'sol', s: 17600, kmh: 60 },
-  nuvens: { clima: 'sol', s: 21900, kmh: 60 },
-  desfoque: { clima: 'sol', s: 17000, kmh: 210 },
-  reflexo: { clima: 'chuva', s: 17420, kmh: 40 },
-  particulas: { clima: 'chuva', s: 18100, kmh: 170 },
-  luz: { clima: 'chuva', s: 19500, kmh: 40 },
-  lente: { clima: 'chuva', s: 20900, kmh: 90 },
-  brilho: { clima: 'noite', s: 17420, kmh: 40 },
-};
+const VE_SE_MUDAR = 0.5; //   % da tela que tem que mudar pra valer como visto
 
-const [pasta, clima = 'sol', pedidos] = process.argv.slice(2);
+const [pasta, horas = 'dia,noite', km = '16.3', kmh = '110'] = process.argv.slice(2);
 if (!pasta) throw new Error('passe a pasta de saída');
 
 (async () => {
-  const { pagina, erros, isPronto, fechar } = await abrirJogo({ busca: `?clima=${clima}` });
-  const quais = pedidos ? pedidos.split(',') : Object.keys(CENAS).filter((id) => CENAS[id].clima === clima);
+  fs.mkdirSync(pasta, { recursive: true });
+  const { pagina, erros, isPronto, segundos, fechar } = await abrirJogo({ tela: process.env.TELA ?? 'deitada' });
+  console.log(`menu em ${segundos.toFixed(1)} s`);
+  let quantosSumidos = isPronto ? 0 : 1;
   if (isPronto) {
-    await pagina.evaluate(() => {
-      globalThis.provaDoJogo.renderer.setAnimationLoop(null);
-      document.querySelector('[data-acao="correr"]').click();
-      document.querySelectorAll('.tempos, .instrumentos, .atalhos, .aviso').forEach((peca) => { peca.style.display = 'none'; });
-    });
-    for (const id of quais) {
-      await pagina.evaluate(porEmCena, CENAS[id]);
-      for (const jeito of ['sem', 'com']) {
-        await pagina.evaluate(revelar, { id, isLigado: jeito === 'com', vista: CENAS[id].vista });
-        await pagina.screenshot({ path: path.join(pasta, `${id}-${jeito}.png`) });
-      }
+    await pagina.evaluate(porEmCena, { s: Number(km) * 1000, kmh: Number(kmh) });
+    for (const hora of horas.split(',')) {
+      const medidas = await pagina.evaluate(desligarUmPorVez, hora);
+      medidas.forEach(({ id, foto }) => fs.writeFileSync(path.join(pasta, `${hora}-${id}.jpg`), Buffer.from(foto.split(',')[1], 'base64')));
+      quantosSumidos += contar(hora, medidas.slice(1));
     }
   }
   contarErros(erros.filter((erro) => !erro.includes('X4122')));
   await fechar();
+  process.exitCode = quantosSumidos ? 1 : 0;
 })();
 
-/** Roda na página: larga o carro no lugar, na velocidade pedida, e anda um segundo pra encher a rua de água e de rastro. */
+function contar(hora, medidas) {
+  console.log(`\n${hora}: quanto da tela muda ao desligar cada um`);
+  medidas.forEach(({ id, muda, media }) => console.log(`  ${id.padEnd(11)} ${muda.toFixed(1).padStart(5)} %   força ${media.toFixed(1)}${muda < VE_SE_MUDAR ? '   <- não se vê' : ''}`));
+  return medidas.filter(({ muda }) => muda < VE_SE_MUDAR).length;
+}
+
+/** Roda na página: larga o carro no lugar, na velocidade pedida, e anda um pouco pra encher a rua de água e de rastro. */
 async function porEmCena({ s, kmh }) {
-  const { jogo, mundo, avancar } = globalThis.provaDoJogo;
+  const { jogo, mundo, avancar, desenhar, renderer } = globalThis.provaDoJogo;
+  renderer.setAnimationLoop(null);
+  document.querySelector('.menu [data-acao="correr"]').click();
   jogo.nascer(s, 0);
   await mundo.cenario.montar(s, () => {}, () => Promise.resolve());
   const { carro } = jogo.estado;
   const v = kmh / 3.6;
   Object.assign(carro, { vx: Math.sin(carro.rumo) * v, vz: -Math.cos(carro.rumo) * v, velocidade: v });
   for (let i = 0; i < 80; i += 1) avancar(1 / 60);
+  for (let i = 0; i < 2; i += 1) { desenhar(1 / 60); avancar(1 / 60); }
+  desenhar(1 / 60);
 }
 
-/** Roda na página: o mesmo quadro, com o efeito ligado ou não. O tempo não anda entre as duas fotos. */
-function revelar({ id, isLigado, vista }) {
-  const { jogo, mundo, perseguicao, avancar, desenhar, aplicarEfeitos } = globalThis.provaDoJogo;
-  aplicarEfeitos({ [id]: isLigado });
-  avancar(0);
-  if (vista) olharDeLado(vista);
-  desenhar(1 / 60);
-  mundo.cenario.acompanhar(jogo.estado, perseguicao.camera, 0);
-  if (id === 'desfoque') {
-    // O borrão compara com o quadro anterior: anda um quadro de verdade e volta.
-    desenhar(1 / 60);
-    avancar(1 / 60);
-  }
-  desenhar(1 / 60);
+/** Roda na página, com o jogo parado como no painel: a foto com tudo e a de cada efeito desligado. */
+function desligarUmPorVez(hora) {
+  const { desenhar, avancar, aplicarEfeitos, trocarHora, efeitos, renderer } = globalThis.provaDoJogo;
+  const caderno = document.createElement('canvas');
+  Object.assign(caderno, { width: renderer.domElement.width, height: renderer.domElement.height });
+  const pincel = caderno.getContext('2d', { willReadFrequently: true });
+  trocarHora(hora);
+  aplicarEfeitos(Object.fromEntries(efeitos.map(({ id }) => [id, true])));
+  const cheia = fotografar();
+  const desligados = efeitos.map(({ id }) => {
+    aplicarEfeitos({ [id]: false });
+    const sem = fotografar();
+    aplicarEfeitos({ [id]: true });
+    return { id, foto: sem.foto, ...comparar(cheia.pontos, sem.pontos) };
+  });
+  return [{ id: 'todos', foto: cheia.foto }, ...desligados];
 
-  function olharDeLado({ graus, longe, altura, mira = 0.55 }) {
-    const { x, y, z, rumo } = jogo.estado.carro;
-    const angulo = rumo + (graus * Math.PI) / 180;
-    const { camera } = perseguicao;
-    camera.position.set(x + Math.sin(angulo) * longe, y + altura, z - Math.cos(angulo) * longe);
-    camera.lookAt(x, y + mira, z);
-    camera.fov = 45;
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
+  function fotografar() {
+    for (let i = 0; i < 2; i += 1) { avancar(0); desenhar(0); }
+    pincel.drawImage(renderer.domElement, 0, 0);
+    return { foto: caderno.toDataURL('image/jpeg', 0.9), pontos: pincel.getImageData(0, 0, caderno.width, caderno.height).data };
+  }
+
+  function comparar(a, b) {
+    let [mudaram, soma] = [0, 0];
+    for (let i = 0; i < a.length; i += 4) {
+      const quanto = Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]);
+      if (quanto > 24) { mudaram += 1; soma += quanto / 3; }
+    }
+    return { muda: (mudaram / (a.length / 4)) * 100, media: mudaram ? soma / mudaram : 0 };
   }
 }

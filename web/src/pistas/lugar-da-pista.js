@@ -6,6 +6,7 @@ import { criarCones } from '../cenario/cones.js';
 import { criarGrama } from '../cenario/grama.js';
 import { criarTerreno } from '../cenario/terreno.js';
 import { FIM_DE_TARDE } from '../ceu/climas.js';
+import { criarTempo } from '../ceu/tempo.js';
 import { criarChao } from '../pista/chao.js';
 import { criarEstrada } from '../pista/estrada.js';
 import { criarObstaculos } from '../pista/obstaculos.js';
@@ -19,7 +20,7 @@ export function criarLugarDaPista(pista) {
   const relevo = criarRelevo(pista, tracado);
   const { grade } = relevo;
   return {
-    id: pista.id, nome: pista.nome, pista, tracado, relevo, clima: FIM_DE_TARDE,
+    id: pista.id, nome: pista.nome, pista, tracado, relevo, clima: criarTempo([FIM_DE_TARDE]),
     chao: criarChao(pista, tracado, relevo),
     largadas: [{ id: 'largada', nome: 'Largada', s: pista.largadaEm }],
     caixaDaSombra: { x0: grade.x0, z0: grade.z0, largura: (grade.colunas - 1) * grade.passo, fundo: (grade.linhas - 1) * grade.passo },

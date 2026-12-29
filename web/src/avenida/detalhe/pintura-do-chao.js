@@ -150,5 +150,6 @@ if (isAgua) {
   graoNoMundo = vec3(onda.x, 0.0, onda.y) * 0.18 * uNormais;
 }
 graoNoMundo.xz += abrirAneis(lugar) * 0.16 * uChuva * max(quantoMolha, isAgua ? 1.0 : 0.0) * perto * step(length(vMundo - cameraPosition), 45.0) * uNormais;
+graoNoMundo.xz += entortarAgua(lugar) * quantoMolha;
 normal = normalize(normal + (viewMatrix * vec4(graoNoMundo, 0.0)).xyz);
 `;

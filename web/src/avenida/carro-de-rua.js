@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, Color, MeshBasicMaterial, MeshStandardMaterial } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { vestirDeSol } from '../ceu/material-com-sol.js';
 
 /**
@@ -41,7 +41,8 @@ export function criarFrota(sombraLarga, clima) {
       ['#include <metalnessmap_fragment>', 'float metalnessFactor = vJeitoDaPeca.y;'],
     ],
   });
-  const luzes = new MeshBasicMaterial({ vertexColors: true, color: new Color().setScalar(clima.farol > 0 ? 7 : 0.75) });
+  const luzes = new MeshBasicMaterial({ vertexColors: true });
+  clima.seguir(({ farol }) => luzes.color.setScalar(farol > 0 ? 7 : 0.75));
   return { material, materialDasLuzes: luzes, modelos: MODELOS.map((modelo) => ({ perto: fazerCarro(modelo, true), longe: fazerCarro(modelo, false), caixas: fazerCarroDeCaixas(), luzes: fazerLuzes(modelo) })) };
 }
 

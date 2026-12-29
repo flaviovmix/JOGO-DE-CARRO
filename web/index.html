@@ -44,6 +44,8 @@
     </section>
 
     <nav class="atalhos" aria-label="Atalhos">
+      <button class="atalho" type="button" data-acao="efeitos">12 efeitos</button>
+      <button class="atalho" type="button" data-acao="hora">Dia ou noite</button>
       <button class="atalho" type="button" data-acao="camera">Câmera</button>
       <button class="atalho" type="button" data-acao="voltar">Voltar pra pista</button>
       <button class="atalho" type="button" data-acao="pausar">Pausa</button>
@@ -59,7 +61,7 @@
 
     <main class="menu">
       <h1 class="menu-titulo">Avenida das Américas</h1>
-      <div class="escolhas climas" role="group" aria-label="Como está o tempo" hidden></div>
+      <div class="escolhas horas" role="group" aria-label="Dia ou noite"></div>
       <div class="escolhas largadas" role="group" aria-label="De onde sair" hidden></div>
       <div class="menu-botoes">
         <button class="botao botao-principal" type="button" data-acao="correr">Dirigir</button>
@@ -69,6 +71,8 @@
         <div><dt>Shift</dt><dd>turbo</dd></div>
         <div><dt>Espaço</dt><dd>freio de mão, pra derrapar</dd></div>
         <div><dt>C</dt><dd>troca a câmera</dd></div>
+        <div><dt>T</dt><dd>os 12 efeitos</dd></div>
+        <div><dt>N</dt><dd>dia ou noite</dd></div>
         <div><dt>Controle</dt><dd>gatilhos, A turbo, B freio de mão</dd></div>
       </dl>
       <p class="menu-credito"></p>
@@ -79,18 +83,24 @@
       <div class="menu-botoes">
         <button class="botao botao-principal" type="button" data-acao="pausar">Continuar</button>
         <button class="botao" type="button" data-acao="recomecar">Largar de novo</button>
+        <button class="botao" type="button" data-acao="efeitos">12 efeitos</button>
         <button class="botao" type="button" data-acao="som">Som ligado</button>
         <button class="botao" type="button" data-acao="sair">Sair</button>
       </div>
-      <details class="efeitos">
-        <summary>Os 12 efeitos</summary>
-        <div class="efeitos-lista" role="group" aria-label="Ligar e desligar cada efeito"></div>
-        <div class="menu-botoes">
-          <button class="escolha" type="button" data-efeitos="todos">Ligar todos</button>
-          <button class="escolha" type="button" data-efeitos="nenhum">Desligar todos</button>
-        </div>
-      </details>
     </section>
+
+    <aside class="efeitos" aria-label="Ligar e desligar cada efeito">
+      <header class="efeitos-topo">
+        <h2>Os 12 efeitos</h2>
+        <button class="efeitos-fechar" type="button" data-acao="efeitos">Voltar pra pista</button>
+      </header>
+      <div class="escolhas horas" role="group" aria-label="Dia ou noite"></div>
+      <ul class="efeitos-lista"></ul>
+      <div class="escolhas">
+        <button class="escolha" type="button" data-efeitos="todos">Ligar todos</button>
+        <button class="escolha" type="button" data-efeitos="nenhum">Desligar todos</button>
+      </div>
+    </aside>
 
     <div class="carregando" role="status">
       <p>Montando a avenida</p>

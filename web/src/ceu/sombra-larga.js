@@ -1,21 +1,22 @@
 import { Color, CustomBlending, DoubleSide, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Mesh, OrthographicCamera, RGFormat, Scene, ShaderMaterial, SrcColorFactor, UnsignedByteType, Vector2, Vector4, WebGLRenderTarget, ZeroFactor } from 'three';
 
 /**
- * A sombra comprida das árvores e dos prédios. O sol não anda: cada coisa é deitada no chão na direção contrária
+ * A sombra comprida das árvores e dos prédios. O sol não anda (só troca de lugar com a lua): cada coisa é deitada no chão na direção contrária
  * dele e carimbada numa imagem vista de cima, que o asfalto, a grama e o carro leem depois. São duas camadas: a das
  * construções no vermelho e a do resto (planta, poste) no verde. O chão lê as duas; a parede precisa delas separadas.
  * `caixa` é o pedaço do mundo que a imagem cobre; na avenida ela anda com o carro (`mudarCaixa`).
  */
-export function criarSombraLarga(caixa, direcaoDoSol, tamanho) {
+export function criarSombraLarga(caixa, clima, tamanho) {
   const alvo = new WebGLRenderTarget(tamanho, Math.round((tamanho * caixa.fundo) / caixa.largura), {
     format: RGFormat, type: UnsignedByteType, depthBuffer: false, samples: 4, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, anisotropy: 4,
   });
   const uniformes = {
     uSombraLarga: { value: alvo.texture },
     uCaixaDaSombra: { value: new Vector4() },
-    uSolDeitado: { value: new Vector2(direcaoDoSol.x, direcaoDoSol.z).divideScalar(direcaoDoSol.y) },
+    uSolDeitado: { value: new Vector2() },
     uTemSombraLarga: { value: 0 },
   };
+  clima.seguir(({ direcaoDoSol: { x, y, z } }) => uniformes.uSolDeitado.value.set(x, z).divideScalar(y));
   const cena = new Scene();
   // A câmera nem é usada pra projetar: o programa já devolve o lugar na imagem.
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);

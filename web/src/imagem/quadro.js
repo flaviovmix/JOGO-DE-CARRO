@@ -1,5 +1,6 @@
 import { DepthTexture, HalfFloatType, LinearFilter, Matrix4, UnsignedIntType, Vector3, WebGLRenderTarget } from 'three';
 import { criarBrilho } from './brilho.js';
+import { criarCortina } from './cortina.js';
 import { criarDesfoque } from './desfoque.js';
 import { criarEspelho } from './espelho.js';
 import { criarLuzNoAr } from './luz-no-ar.js';
@@ -17,13 +18,15 @@ export function criarQuadro(renderer, cena, camera, { clima, amostras, escalaDoR
   const desfoque = criarDesfoque();
   const brilho = criarBrilho();
   const revelacao = criarRevelacao(clima);
-  const espelho = clima.molhado > 0 ? criarEspelho(numeros, escalaDoReflexo) : null;
-  const luzNoAr = lampadas.length ? criarLuzNoAr(lampadas) : null;
+  const cortina = criarCortina();
+  const espelho = criarEspelho(numeros, escalaDoReflexo);
+  const luzNoAr = lampadas.length ? criarLuzNoAr(lampadas, numeros, clima) : null;
   const matrizes = { telaPraMundo: new Matrix4(), mundoPraTela: new Matrix4(), quadroAnterior: new Matrix4() };
   const sol = new Vector3();
   let tamanho = { largura: 4, altura: 4 };
   let ligados = { reflexo: true, luz: true, desfoque: true, brilho: true, lente: true };
   let olho = 0;
+  let ultimoPasso = { dt: 0, quadroAnterior: new Matrix4() }; // com o jogo parado, o borrão é o do último quadro andando
   let temSombraPronta = false;
   let quadros = 0;
 
@@ -31,7 +34,7 @@ export function criarQuadro(renderer, cena, camera, { clima, amostras, escalaDoR
     tamanho = { largura, altura };
     alvos.cena.setSize(largura, altura);
     [alvos.noAr, alvos.borrada].forEach((alvo) => alvo.setSize(largura >> 1, altura >> 1));
-    espelho?.ajustar(largura, altura);
+    espelho.ajustar(largura, altura);
     brilho.ajustar(largura, altura);
   }
 
@@ -63,7 +66,7 @@ export function criarQuadro(renderer, cena, camera, { clima, amostras, escalaDoR
 
   /** Só com rua molhada, e nunca dentro do túnel, que é seco. */
   function refletir({ plano, escuro }) {
-    const isLigado = Boolean(espelho && ligados.reflexo && plano && escuro < 0.98);
+    const isLigado = Boolean(clima.molhado > 0 && ligados.reflexo && plano && escuro < 0.98);
     numeros.uTemReflexo.value = isLigado ? 1 : 0;
     quadros += 1;
     // No celular o espelho é refeito um quadro sim, outro não: ele é borrado, e o atraso não se vê.
@@ -79,9 +82,15 @@ export function criarQuadro(renderer, cena, camera, { clima, amostras, escalaDoR
     return clima.exposicao * (1 + olho * (clima.lampadas > 0 ? 0.2 : 0.9));
   }
 
+  function lembrarOPasso(dt) {
+    if (dt > 0) ultimoPasso = { dt, quadroAnterior: ultimoPasso.quadroAnterior.copy(matrizes.quadroAnterior) };
+    return ultimoPasso;
+  }
+
   /** `momento`: { tempo, dt, vento, mundoPraCarro, escuro, plano }. */
   function desenhar(momento) {
     const { escuro = 0 } = momento;
+    const passo = lembrarOPasso(momento.dt);
     atualizarMatrizes();
     refletir({ plano: momento.plano, escuro });
     renderer.shadowMap.needsUpdate = clima.temSombraDePerto || !temSombraPronta;
@@ -89,23 +98,26 @@ export function criarQuadro(renderer, cena, camera, { clima, amostras, escalaDoR
     renderer.setRenderTarget(alvos.cena);
     renderer.render(cena, camera);
     const imagem = alvos.cena.texture;
-    const forcaNoAr = ligados.luz && luzNoAr ? Math.max(clima.luzNoAr, escuro * 0.2) : 0;
-    if (forcaNoAr > 0.01) {
-      luzNoAr.pintar(renderer, { profundidade: alvos.cena.depthTexture, telaPraMundo: matrizes.telaPraMundo, camera, tempo: momento.tempo, forca: forcaNoAr, alvo: alvos.noAr });
+    const forcaNoAr = Math.max(clima.luzNoAr, escuro * 0.2);
+    const forcaDoSol = clima.solNoAr * Math.max(0, 1 - escuro * 2);
+    const temNoAr = Boolean(ligados.luz && luzNoAr && (forcaNoAr > 0.01 || forcaDoSol > 0));
+    if (temNoAr) {
+      luzNoAr.pintar(renderer, { profundidade: alvos.cena.depthTexture, telaPraMundo: matrizes.telaPraMundo, camera, tempo: momento.tempo, forca: forcaNoAr, forcaDoSol, chao: numeros.uFacho.value.z, alvo: alvos.noAr });
     }
     if (ligados.desfoque) {
-      desfoque.pintar(renderer, { cena: imagem, profundidade: alvos.cena.depthTexture, ...matrizes, mundoPraCarro: momento.mundoPraCarro, dt: momento.dt, alvo: alvos.borrada });
+      desfoque.pintar(renderer, { cena: imagem, profundidade: alvos.cena.depthTexture, ...matrizes, ...passo, mundoPraCarro: momento.mundoPraCarro, alvo: alvos.borrada });
     }
     const luzQueVaza = brilho.pintar(renderer, imagem, tamanho.largura, tamanho.altura);
     revelacao.pintar(renderer, {
-      uCena: imagem, uBrilho: luzQueVaza, uBorrada: alvos.borrada.texture, uTemBorrada: ligados.desfoque ? 1 : 0, uNoAr: alvos.noAr.texture, uTemNoAr: forcaNoAr > 0.01 ? 1 : 0, uProfundidade: alvos.cena.depthTexture, uSolNaTela: acharSol(),
+      uCena: imagem, uBrilho: luzQueVaza, uBorrada: alvos.borrada.texture, uTemBorrada: ligados.desfoque ? 1 : 0, uNoAr: alvos.noAr.texture, uTemNoAr: temNoAr ? 1 : 0, uProfundidade: alvos.cena.depthTexture, uSolNaTela: acharSol(),
       uProporcao: tamanho.largura / tamanho.altura, uTempo: momento.tempo, uVento: momento.vento,
-      uExposicao: acostumarOOlho(escuro, momento.dt), uTemBrilho: ligados.brilho ? 1 : 0, uTemRaios: ligados.luz ? 1 - escuro : 0, uTemLente: ligados.lente ? clima.chuva * Math.max(0, 1 - escuro * 1.5) : 0,
+      uExposicao: acostumarOOlho(escuro, momento.dt), uTemBrilho: ligados.brilho ? 1 : 0, uTemRaios: ligados.luz ? 1 - escuro : 0, uTemLente: ligados.lente ? clima.gotaNaLente * Math.max(0, 1 - escuro * 1.5) : 0,
     }, null);
+    cortina.pintar(renderer, tamanho);
     matrizes.quadroAnterior.copy(matrizes.mundoPraTela);
   }
 
-  return { ajustar, desenhar, aplicar, montarProgramas };
+  return { ajustar, desenhar, aplicar, montarProgramas, cortina };
 }
 
 function criarAlvos(amostras) {

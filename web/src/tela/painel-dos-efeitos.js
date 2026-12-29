@@ -1,42 +1,38 @@
 import { EFEITOS } from '../realismo/lista.js';
 
-/** A lista dos 12 efeitos na pausa: um botão por efeito, pra ligar e desligar olhando a rua. */
-export function criarPainelDosEfeitos(documento, clima, ligados, aoMudar) {
-  const lista = documento.querySelector('.efeitos-lista');
-  const botoes = EFEITOS.map((efeito) => criarBotao(documento, efeito, clima));
-  lista.append(...botoes);
+/** O painel do lado: uma chave por efeito. O jogo fica parado e a rua à vista, pra ver o que cada um faz. */
+export function criarPainelDosEfeitos(documento, ligados, { aoMudar }) {
+  const chaves = EFEITOS.map((efeito) => criarChave(documento, efeito));
+  documento.querySelector('.efeitos-lista').append(...chaves.map(({ item }) => item));
   mostrar();
 
-  botoes.forEach((botao, i) => botao.addEventListener('click', () => {
-    aoMudar({ [EFEITOS[i].id]: !ligados[EFEITOS[i].id] });
-    mostrar();
-    botao.blur();
-  }));
-  documento.querySelector('[data-efeitos="todos"]').addEventListener('click', () => mudarTodos(true));
-  documento.querySelector('[data-efeitos="nenhum"]').addEventListener('click', () => mudarTodos(false));
+  chaves.forEach(({ id, botao }) => aoClicar(botao, () => ({ [id]: !ligados[id] })));
+  aoClicar(documento.querySelector('[data-efeitos="todos"]'), () => mudarTodos(true));
+  aoClicar(documento.querySelector('[data-efeitos="nenhum"]'), () => mudarTodos(false));
 
-  function mudarTodos(isLigado) {
-    aoMudar(Object.fromEntries(EFEITOS.map(({ id }) => [id, isLigado])));
-    mostrar();
+  /** Solta o foco depois do clique: senão o espaço, que é o freio de mão, apertaria o botão de novo. */
+  function aoClicar(botao, escolher) {
+    botao.addEventListener('click', () => {
+      aoMudar(escolher());
+      botao.blur();
+    });
   }
 
   function mostrar() {
-    botoes.forEach((botao, i) => botao.setAttribute('aria-pressed', String(Boolean(ligados[EFEITOS[i].id]))));
+    chaves.forEach(({ id, botao }) => botao.setAttribute('aria-checked', String(Boolean(ligados[id]))));
   }
 
   return { mostrar };
 }
 
-/** Efeito que depende da água avisa em que clima ele aparece. */
-function criarBotao(documento, { nome, muda, precisa }, clima) {
-  const botao = documento.createElement('button');
-  botao.type = 'button';
-  botao.className = 'efeito';
-  const titulo = documento.createElement('strong');
-  titulo.textContent = nome;
-  const explica = documento.createElement('span');
-  const falta = precisa && !clima[precisa];
-  explica.textContent = falta ? `só aparece ${precisa === 'chuva' ? 'na chuva' : 'na chuva e à noite'}` : muda;
-  botao.append(titulo, explica);
-  return botao;
+const mudarTodos = (isLigado) => Object.fromEntries(EFEITOS.map(({ id }) => [id, isLigado]));
+
+function criarChave(documento, { id, nome, muda }) {
+  const criar = (tipo, classe, texto = '') => Object.assign(documento.createElement(tipo), { className: classe, textContent: texto });
+  const item = criar('li', '');
+  const botao = Object.assign(criar('button', 'chave'), { type: 'button' });
+  botao.setAttribute('role', 'switch');
+  botao.append(criar('strong', 'chave-nome', nome), criar('span', 'chave-muda', muda), criar('span', 'chave-trilho'));
+  item.append(botao);
+  return { id, item, botao };
 }

@@ -76,17 +76,26 @@ vec3 lerFacho(vec3 lugar, float praCima) {
   float alcanca = smoothstep(0.3, 6.0, frente) * exp(-max(frente, 0.0) * 0.05);
   return vec3(1.0, 0.93, 0.8) * abre * alcanca * praCima * uFacho.w * step(abs(lugar.y - uFacho.z), 4.0) * 1.5;
 }
+// O farol bate quase deitado: cada grão do chão tem um lado aceso e outro escuro.
+float medirGraoNoFacho(vec3 lugar, vec3 normalNaVista) {
+  vec3 praOFarol = normalize(vec3(uFacho.x - lugar.x, uFacho.z + 0.65 - lugar.y, uFacho.y - lugar.z));
+  vec3 inclinou = normalNaVista - (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+  return clamp(1.0 + dot(inclinou, (viewMatrix * vec4(praOFarol, 0.0)).xyz) * 3.0, 0.15, 2.6);
+}
 `;
 
-/** Quanto da luz dos postes chega num lugar do mundo, já na cor da lâmpada. `praCima` é o quanto a face olha pro céu. */
+/**
+ * Quanto da luz dos postes chega num lugar do mundo, já na cor da lâmpada. `praCima` é o quanto a face olha pro céu e `aberto`,
+ * o que a sombra larga diz dali: a copa que tapa a lua tapa também boa parte do poste. É a sombra que se vê à noite.
+ */
 export const LER_LUZ_LARGA = /* glsl */`
 uniform sampler2D uLuzLarga;
 uniform float uLampadas;
-vec3 lerLuzDosPostes(vec3 lugar, float praCima, float acimaDoChao) {
+vec3 lerLuzDosPostes(vec3 lugar, float praCima, float acimaDoChao, float aberto) {
   vec2 uv = (lugar.xz - uCaixaDaSombra.xy) * uCaixaDaSombra.zw;
   vec2 dentro = step(abs(uv - 0.5), vec2(0.499));
   float luz = texture2D(uLuzLarga, uv).r * dentro.x * dentro.y;
   float naAltura = 1.0 - smoothstep(5.0, 15.0, acimaDoChao);
-  return vec3(1.0, 0.74, 0.46) * luz * uLampadas * 2.6 * naAltura * (0.42 + 0.58 * praCima);
+  return vec3(1.0, 0.74, 0.46) * luz * uLampadas * 2.6 * naAltura * (0.42 + 0.58 * praCima) * mix(0.28, 1.0, aberto);
 }
 `;

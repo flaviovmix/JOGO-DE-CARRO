@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferAttribute, Color, CylinderGeometry, Group, InstancedMesh, MeshBasicMaterial, MeshStandardMaterial, Object3D } from 'three';
+import { BoxGeometry, BufferAttribute, CylinderGeometry, Group, InstancedMesh, MeshBasicMaterial, MeshStandardMaterial, Object3D } from 'three';
 import { criarCaixa } from '../carro/formas.js';
 import { juntar } from '../carro/roda.js';
 import { vestirDeSol } from '../ceu/material-com-sol.js';
@@ -99,7 +99,8 @@ function montarPecas(sombraLarga, clima) {
   const vestir = (material) => vestirDeSol(material, sombraLarga, { nome: 'comum' });
   const pneu = vestir(new MeshStandardMaterial({ color: 0x0c0d0e, roughness: 0.9 }));
   const vidro = vestir(new MeshStandardMaterial({ color: 0x0d1417, roughness: 0.1, metalness: 0.2 }));
-  const luzes = new MeshBasicMaterial({ vertexColors: true, color: new Color().setScalar(clima.farol > 0 ? 7 : 0.75) });
+  const luzes = new MeshBasicMaterial({ vertexColors: true });
+  clima.seguir(({ farol }) => luzes.color.setScalar(farol > 0 ? 7 : 0.75));
   return [
     [juntar([criarCaixa(2.5, 2.35, 9.2, [0, 1.75, -4.9]), criarCaixa(2.5, 2.35, 6.8, [0, 1.75, 4.6])]), vestir(new MeshStandardMaterial({ color: 0xe3a008, roughness: 0.4 }))],
     [juntar([criarCaixa(2.52, 0.95, 9.0, [0, 2.2, -4.9]), criarCaixa(2.52, 0.95, 6.4, [0, 2.2, 4.6]), criarCaixa(2.3, 1.35, 0.08, [0, 2.0, -9.5]), criarCaixa(2.1, 1.0, 0.08, [0, 2.15, 8.0])]), vidro],

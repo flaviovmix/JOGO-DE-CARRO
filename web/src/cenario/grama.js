@@ -1,4 +1,4 @@
-import { BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, UniformsLib, Vector2 } from 'three';
+import { BufferAttribute, Color, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, UniformsLib, Vector2 } from 'three';
 import { LER_LUZ_LARGA } from '../ceu/luz-larga.js';
 import { LER_SOMBRA_LARGA } from '../ceu/material-com-sol.js';
 import { COR_DO_GRAMADO } from './terreno.js';
@@ -17,9 +17,12 @@ export function criarGrama({ clima, sombraLarga, grao, chao, alturas = [0.09, 0.
     uAlturas: { value: new Vector2(...alturas) },
     uRelevo: { value: grao },
     uCentro: { value: new Vector2() }, uLado: { value: alcanceDaGrama }, uTempo: { value: 0 },
-    uSol: { value: clima.direcaoDoSol }, uCorDoSol: { value: clima.corDoSol.clone().multiplyScalar(clima.luzDoSol) },
-    uCeu: { value: clima.horizonteOposto.clone().lerp(clima.alto, 0.35).multiplyScalar(clima.luzAmbiente) },
+    uSol: { value: clima.direcaoDoSol }, uCorDoSol: { value: new Color() }, uCeu: { value: new Color() },
   };
+  clima.seguir(({ corDoSol, luzDoSol, horizonteOposto, alto, luzAmbiente }) => {
+    uniformes.uCorDoSol.value.copy(corDoSol).multiplyScalar(luzDoSol);
+    uniformes.uCeu.value.copy(horizonteOposto).lerp(alto, 0.35).multiplyScalar(luzAmbiente);
+  });
   const material = new ShaderMaterial({ uniforms: uniformes, vertexShader: escreverVertice(corDoGramado), fragmentShader: FRAGMENTO, side: DoubleSide, fog: true });
   const malha = new Mesh(criarTufos(fiosDeGrama), material);
   malha.frustumCulled = false;
@@ -110,7 +113,7 @@ void main() {
   float contraOSol = pow(max(dot(praCamera, -uSol), 0.0), 4.0);
   vec3 cor = lerCorDoGramado(uRelevo, pe) * (0.8 + 0.7 * semente.z);
   float naPonta = position.y;
-  vCor = cor * mix(0.4, 1.02, naPonta) * (uCeu * 1.15 + uCorDoSol * sol * (0.42 + contraOSol * 1.3 * naPonta) * 0.8 + lerLuzDosPostes(mundo, 1.0, 0.0));
+  vCor = cor * mix(0.4, 1.02, naPonta) * (uCeu * 1.15 + uCorDoSol * sol * (0.42 + contraOSol * 1.3 * naPonta) * 0.8 + lerLuzDosPostes(mundo, 1.0, 0.0, sol));
   vec4 mvPosition = viewMatrix * vec4(mundo, 1.0);
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>

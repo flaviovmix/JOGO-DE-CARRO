@@ -37,6 +37,11 @@ vec2 abrirAneis(vec2 p) {
   return soma;
 }
 
+// A lâmina de água acompanha o asfalto, que nunca é plano: é o que entorta o reflexo.
+vec2 entortarAgua(vec2 lugar) {
+  return (texture2D(uRelevo, lugar * 0.19).rg + texture2D(uRelevo, lugar * 0.053).rg - 1.0) * 0.3 * uNormais;
+}
+
 // O que o chão devolve: a cena vista de baixo, esticada na vertical como em lâmina de água. A rua tem ladeira e o
 // espelho é um plano só: onde o chão foge dele, a força cai e fica só o céu refletido no molhado.
 vec3 espelhar(vec3 cor, vec3 mundo, vec2 inclinacao, float quantoMolha, float poca) {
@@ -60,10 +65,10 @@ vec3 espelhar(vec3 cor, vec3 mundo, vec2 inclinacao, float quantoMolha, float po
 }
 `;
 
-/** Os números do molhado, junto com os que todo material lê. `uTemReflexo` liga e desliga o espelho. */
-export function criarNumerosDoMolhado({ chuva }) {
+/** Os números do espelho da rua. `uTemReflexo` liga e desliga. */
+export function criarNumerosDoEspelho() {
   return {
-    uChuva: { value: chuva }, uTemReflexo: { value: 0 }, uReflexo: { value: null },
+    uTemReflexo: { value: 0 }, uReflexo: { value: null },
     uReflexoMatriz: { value: new Matrix4() }, uReflexoPixel: { value: new Vector2(1, 1) }, uPlanoDoReflexo: { value: new Vector4(0, 1, 0, 0) },
   };
 }

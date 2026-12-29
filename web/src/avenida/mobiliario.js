@@ -20,11 +20,12 @@ export function criarMobiliario({ avenida, coisas }, corte, { sombraLarga, clima
     concreto: new MeshStandardMaterial({ color: 0x8b8375, roughness: 0.95 }),
     fio: new MeshStandardMaterial({ color: 0x0c0c0d, roughness: 0.8 }),
     preto: new MeshStandardMaterial({ color: 0x101112, roughness: 0.6 }),
-    lampada: new MeshStandardMaterial({ color: 0xdfe3e6, roughness: 0.3, emissive: 0xffd9a0, emissiveIntensity: clima.lampadas * 26 }),
+    lampada: new MeshStandardMaterial({ color: 0xdfe3e6, roughness: 0.3, emissive: 0xffd9a0 }),
     sinal: new MeshStandardMaterial({ color: 0x06240f, emissive: 0x18ff62, emissiveIntensity: 1.6 }),
     abrigo: new MeshStandardMaterial({ color: 0x3a4046, roughness: 0.4, metalness: 0.5 }),
   };
   vestirTodosDeSol(materiais, sombraLarga);
+  clima.seguir(({ lampadas }) => { materiais.lampada.emissiveIntensity = lampadas * 26; });
   const pecas = {
     poste: [[criarPosteDeLuz(), materiais.poste], [criarLampadas(), materiais.lampada]],
     posteDeFio: [[criarPosteDeFio(), materiais.concreto]],

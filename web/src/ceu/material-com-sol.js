@@ -94,5 +94,5 @@ float solQueChega = ${sombra};
 reflectedLight.directDiffuse *= solQueChega;
 reflectedLight.directSpecular *= solQueChega;
 float olhaPraCima = max(dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.0);
-reflectedLight.indirectDiffuse += diffuseColor.rgb * (lerLuzDosPostes(vMundo, olhaPraCima, ${acimaDoChao}) + lerFacho(vMundo, olhaPraCima));
+reflectedLight.indirectDiffuse += diffuseColor.rgb * (lerLuzDosPostes(vMundo, olhaPraCima, ${acimaDoChao}, solQueChega) + lerFacho(vMundo, olhaPraCima) * medirGraoNoFacho(vMundo, normal));
 `;

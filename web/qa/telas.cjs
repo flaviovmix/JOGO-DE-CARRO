@@ -1,4 +1,4 @@
-// Fotografa as telas do jogo (menu, correndo, pausa com os efeitos abertos) num tamanho de tela.
+// Fotografa as telas do jogo (menu, correndo, pausa e o painel dos efeitos) num tamanho de tela.
 //   node qa/telas.cjs <pasta> [deitada|celular|empe] [busca]
 const path = require('node:path');
 const { abrirJogo, contarErros } = require('./navegador.cjs');
@@ -17,10 +17,13 @@ if (!pasta) throw new Error('passe a pasta de saída');
     await pagina.waitForTimeout(3500);
     await fotografar('correndo');
     await pagina.click('.atalhos [data-acao="pausar"]');
-    await pagina.click('.efeitos summary');
     await pagina.waitForTimeout(300);
     await fotografar('pausa');
-    console.log(await pagina.evaluate(medirTelas));
+    console.log('pausa', await pagina.evaluate(medirTelas));
+    await pagina.click('.pausa [data-acao="efeitos"]');
+    await pagina.waitForTimeout(300);
+    await fotografar('efeitos');
+    console.log('efeitos', await pagina.evaluate(medirTelas));
   }
   contarErros(erros.filter((erro) => !erro.includes('X4122')));
   await fechar();
@@ -28,7 +31,7 @@ if (!pasta) throw new Error('passe a pasta de saída');
 
 /** Roda na página: algum botão visível saiu da tela ou ficou pequeno demais pro dedo? */
 function medirTelas() {
-  const visiveis = [...document.querySelectorAll('button, summary')].filter((peca) => peca.offsetParent !== null);
+  const visiveis = [...document.querySelectorAll('button')].filter((peca) => peca.offsetParent !== null);
   const problemas = visiveis.filter((peca) => {
     const { left, right, height } = peca.getBoundingClientRect();
     return left < -1 || right > innerWidth + 1 || height < 40;

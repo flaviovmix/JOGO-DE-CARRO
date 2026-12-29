@@ -49,8 +49,8 @@ export function escolherPerfil() {
  */
 export function criarVigiaDoRitmo(perfil, clima, { aoMudarNitidez, aoNaoAguentar }) {
   // Na rua molhada a cena é desenhada duas vezes: a tela já começa um pouco menos nítida, em vez de tropeçar pra chegar lá.
-  const nitidezCheia = Math.min(devicePixelRatio, clima.molhado > 0 ? NITIDEZ_NO_MOLHADO : perfil.nitidezMaxima);
-  let nitidez = nitidezCheia;
+  const lerNitidezCheia = () => Math.min(devicePixelRatio, clima.molhado > 0 ? NITIDEZ_NO_MOLHADO : perfil.nitidezMaxima);
+  let nitidez = lerNitidezCheia();
   let media = 1 / 60;
   let espera = 2;
   let desistiu = false;
@@ -58,10 +58,11 @@ export function criarVigiaDoRitmo(perfil, clima, { aoMudarNitidez, aoNaoAguentar
   function medir(dt) {
     media += (dt - media) * 0.04;
     espera -= dt;
+    if (nitidez > lerNitidezCheia()) mudar(nitidez); // a rua acabou de molhar
     if (espera > 0) return;
     if (media > LENTO && nitidez > NITIDEZ_MINIMA) mudar(nitidez * 0.85);
     else if (media > LENTO && !desistiu) desistir();
-    else if (media < FOLGADO && nitidez < nitidezCheia) mudar(nitidez * 1.08);
+    else if (media < FOLGADO && nitidez < lerNitidezCheia()) mudar(nitidez * 1.08);
   }
 
   function desistir() {
@@ -71,7 +72,7 @@ export function criarVigiaDoRitmo(perfil, clima, { aoMudarNitidez, aoNaoAguentar
   }
 
   function mudar(nova) {
-    nitidez = Math.max(NITIDEZ_MINIMA, Math.min(nitidezCheia, nova));
+    nitidez = Math.max(NITIDEZ_MINIMA, Math.min(lerNitidezCheia(), nova));
     espera = 1.5;
     aoMudarNitidez();
   }
