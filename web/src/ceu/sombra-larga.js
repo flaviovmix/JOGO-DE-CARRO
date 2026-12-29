@@ -1,13 +1,14 @@
-import { Color, DoubleSide, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Mesh, OrthographicCamera, RedFormat, Scene, ShaderMaterial, UnsignedByteType, Vector2, Vector4, WebGLRenderTarget } from 'three';
+import { Color, CustomBlending, DoubleSide, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Mesh, OrthographicCamera, RGFormat, Scene, ShaderMaterial, SrcColorFactor, UnsignedByteType, Vector2, Vector4, WebGLRenderTarget, ZeroFactor } from 'three';
 
 /**
  * A sombra comprida das árvores e dos prédios. O sol não anda: cada coisa é deitada no chão na direção contrária
- * dele e carimbada numa imagem vista de cima, que o asfalto, a grama e o carro leem depois.
+ * dele e carimbada numa imagem vista de cima, que o asfalto, a grama e o carro leem depois. São duas camadas: a das
+ * construções no vermelho e a do resto (planta, poste) no verde. O chão lê as duas; a parede precisa delas separadas.
  * `caixa` é o pedaço do mundo que a imagem cobre; na avenida ela anda com o carro (`mudarCaixa`).
  */
 export function criarSombraLarga(caixa, direcaoDoSol, tamanho) {
   const alvo = new WebGLRenderTarget(tamanho, Math.round((tamanho * caixa.fundo) / caixa.largura), {
-    format: RedFormat, type: UnsignedByteType, depthBuffer: false, samples: 4, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, anisotropy: 4,
+    format: RGFormat, type: UnsignedByteType, depthBuffer: false, samples: 4, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, anisotropy: 4,
   });
   const uniformes = {
     uSombraLarga: { value: alvo.texture },
@@ -68,6 +69,7 @@ export function criarSombraLarga(caixa, direcaoDoSol, tamanho) {
     if (!materiais.has(chave)) materiais.set(chave, new ShaderMaterial({
       uniforms: { ...uniformes, uDesenho: { value: desenho }, uNivel: { value: nivel } }, defines: { ...(isPredio && { IS_PREDIO: 1 }), ...(nivel !== null && { IS_OBRA: 1 }), ...(desenho && { TEM_DESENHO: 1 }) },
       vertexShader: VERTICE, fragmentShader: FRAGMENTO, side: DoubleSide, depthTest: false, depthWrite: false,
+      blending: CustomBlending, blendSrc: ZeroFactor, blendDst: SrcColorFactor, // multiplica: cada um escurece só a camada dele
     }));
     return materiais.get(chave);
   }
@@ -118,6 +120,10 @@ void main() {
   #ifdef TEM_DESENHO
   if (texture2D(uDesenho, vDesenho).a < 0.4) discard;
   #endif
-  gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+  #if defined(IS_PREDIO) || defined(IS_OBRA)
+  gl_FragColor = vec4(0.0, 1.0, 1.0, 1.0);
+  #else
+  gl_FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+  #endif
 }
 `;

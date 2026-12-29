@@ -57,11 +57,22 @@ uniform sampler2D uSombraLarga;
 uniform vec4 uCaixaDaSombra;
 uniform vec2 uSolDeitado;
 uniform float uTemSombraLarga;
-float lerSombraLarga(vec3 lugar, float alturaDoChao) {
-  vec2 noChao = lugar.xz - uSolDeitado * max(lugar.y - alturaDoChao, 0.0);
+// x é a sombra das construções e y a das plantas e postes: 1 é sol cheio.
+vec2 pegarSombras(vec2 noChao) {
   vec2 uv = (noChao - uCaixaDaSombra.xy) * uCaixaDaSombra.zw;
   vec2 dentro = 1.0 - smoothstep(vec2(0.47), vec2(0.5), abs(uv - 0.5));
-  return mix(1.0, texture2D(uSombraLarga, uv).r, uTemSombraLarga * dentro.x * dentro.y);
+  return mix(vec2(1.0), texture2D(uSombraLarga, uv).rg, uTemSombraLarga * dentro.x * dentro.y);
+}
+float lerSombraLarga(vec3 lugar, float alturaDoChao) {
+  vec2 sombras = pegarSombras(lugar.xz - uSolDeitado * max(lugar.y - alturaDoChao, 0.0));
+  return sombras.x * sombras.y;
+}
+// Na parede: a sombra da planta cai no ponto em que o raio de sol que passa ali chegaria no chão, e por isso sobe com a copa
+// certa. Com a das construções não dá pra fazer essa conta, que a parede leria a dela mesma: ela é lida um pouco à frente e some no alto.
+float lerSombraNaParede(vec3 lugar, vec3 praFora, float alto, vec2 some) {
+  float daConstrucao = pegarSombras(lugar.xz + praFora.xz * 2.5).x;
+  float daPlanta = pegarSombras(lugar.xz - uSolDeitado * max(alto, 0.0)).y;
+  return mix(daConstrucao, 1.0, smoothstep(some.x, some.y, alto)) * daPlanta;
 }
 `;
 

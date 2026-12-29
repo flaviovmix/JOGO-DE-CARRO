@@ -12,7 +12,7 @@ export function criarMaterialDaFachada(grao, sombraLarga, janelas) {
   const material = vestirDeSol(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0 }), sombraLarga, {
     nome: 'fachada-da-avenida',
     // A parede pega a sombra do chão na frente dela (a árvore da calçada), só até a altura da árvore; o telhado, nenhuma.
-    sombra: 'isLaje ? 1.0 : mix(lerSombraLarga(vMundo + vFora * 2.5, vMundo.y), 1.0, smoothstep(4.0, 11.0, vParede.y))',
+    sombra: 'isLaje ? 1.0 : lerSombraNaParede(vMundo, vFora, vParede.y, vec2(4.0, 11.0))',
     acimaDoChao: 'vParede.y',
     uniformes,
     declaraNoVertice: 'attribute vec4 parede;\nattribute vec4 jeito;\nvarying vec4 vParede;\nflat varying vec4 vJeito;\nvarying vec3 vFora;',

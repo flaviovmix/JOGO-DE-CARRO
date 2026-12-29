@@ -287,3 +287,8 @@ Carregamento: 5 a 8 segundos na primeira vez (eram 15), com 5,1 MB de mapa.
 13. Pedir o mapa em caixas com `out geom(caixa)` corta o prédio que fica na emenda: pedir `out geom` inteiro.
 14. Chão em camadas (pátio, vaga, rua, faixa) não briga se nenhuma escrever profundidade: vale a ordem em que foram montadas.
 15. Carro parado que servia de longe não serve quando dá pra entrar no estacionamento e parar do lado.
+16. Mancha comprida no pé da parede clara é a sombra que a palmeira faz no chão, lida pela parede sem descontar a altura. A sombra larga
+    tem duas camadas (construção e planta) pra parede poder fazer a conta certa com a da planta. E coisa rente ao chão, como o meio-fio,
+    não entra no carimbo: riscava a parede da frente.
+17. A rua que cai na emenda de duas partes do mapa vem nas duas: sem tirar a repetida, um carro anda dentro do outro.
+18. Material que só aparece no fim da avenida a placa prepara na hora, e o jogo dá um tranco: entra em `amostras.js`.

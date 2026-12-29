@@ -29,27 +29,28 @@ export function criarConstrucoes(dados, corte, nivel, material, sombraLarga, cli
     const { predios = [], casas = [], guias = [], passarelas = [] } = partes.pegarPedaco(numero) ?? {};
     const prancheta = letreiros.abrirPrancheta(origem, nivel);
     const soltos = TUDO_QUE_E_SOLTO.filter(({ s }) => s >= comeco && s < fim);
-    yield* emEtapas(1, [0], (obra) => { assentarGuias(obra, guias); erguerVaos(obra, dados, corte, nivel, { de: comeco, ate: fim }); });
+    yield* emEtapas(1, [guias], assentarGuias, 'guia'); // com outro nome: o meio-fio não entra na sombra larga, senão a parede perto dele fica riscada
+    yield* emEtapas(1, [0], (obra) => erguerVaos(obra, dados, corte, nivel, { de: comeco, ate: fim }));
     yield* emEtapas(PREDIOS_POR_ETAPA, predios, (obra, predio) => erguerUm(obra, prancheta, predio));
     yield* emEtapas(CASAS_POR_ETAPA, casas, erguerCasa);
     yield* emEtapas(3, soltos, (obra, { erguer }) => erguer(obra, prancheta, noMundo, corte, nivel));
     yield* emEtapas(4, passarelas, (obra, passarela) => erguerPassarela(obra, corte, passarela));
     yield prancheta.terminar();
 
-    function* emEtapas(porVez, lista, fazer) {
+    function* emEtapas(porVez, lista, fazer, nome = 'obra') {
       for (let i = 0; i < lista.length; i += porVez) {
         const obra = criarObra(origem, nivel);
         lista.slice(i, i + porVez).forEach((coisa) => fazer(obra, coisa));
-        yield obra.montagem.isVazia() ? null : fecharObra(obra);
+        yield obra.montagem.isVazia() ? null : fecharObra(obra, nome);
       }
     }
   }
 
-  function fecharObra(obra) {
+  function fecharObra(obra, nome) {
     const malha = new Mesh(obra.montagem.terminar(), material);
     malha.receiveShadow = true;
     malha.castShadow = true;
-    malha.name = 'obra';
+    malha.name = nome;
     malha.userData.nivel = nivel;
     return mostrarNoReflexo(malha);
   }

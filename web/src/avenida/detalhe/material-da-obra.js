@@ -8,8 +8,8 @@ import { vestirDeSol } from '../../ceu/material-com-sol.js';
 export function criarMaterialDaObra(grao, sombraLarga, nivel, noite) {
   return vestirDeSol(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0, side: DoubleSide }), sombraLarga, {
     nome: 'obra',
-    // A parede lê a sombra dois metros à frente dela, senão leria a dela mesma; o que olha pra cima não pega nenhuma.
-    sombra: 'vNormalDaObra.y > 0.5 ? 1.0 : mix(lerSombraLarga(vMundo + vNormalDaObra * 2.5, vMundo.y), 1.0, smoothstep(0.8, 4.2, vMundo.y - uNivelDoChao))',
+    // O que olha pra cima não pega sombra nenhuma: leria a dele mesmo.
+    sombra: 'vNormalDaObra.y > 0.5 ? 1.0 : lerSombraNaParede(vMundo, vNormalDaObra, vMundo.y - uNivelDoChao, vec2(2.0, 7.0))',
     acimaDoChao: 'vMundo.y - uNivelDoChao',
     uniformes: { uRelevo: { value: grao }, uNoite: { value: noite }, uNivelDoChao: { value: nivel } },
     declaraNoVertice: 'attribute vec3 cor;\nattribute vec4 acabamento;\nvarying vec3 vCorDaObra;\nflat varying vec4 vAcabamento;\nvarying vec2 vMedida;\nvarying vec3 vNormalDaObra;',
