@@ -49,6 +49,14 @@ export function criarQuadro(renderer, cena, camera, { clima, amostras, escalaDoR
     return sol.set(sol.x * 0.5 + 0.5, sol.y * 0.5 + 0.5, isNaFrente ? 1 : 0);
   }
 
+  /** Monta os programas de todos os materiais ao mesmo tempo, em vez de um por um no primeiro quadro. */
+  async function montarProgramas() {
+    renderer.setRenderTarget(alvos.cena); // o programa muda conforme pra onde se desenha
+    const prontos = renderer.compileAsync(cena, camera);
+    renderer.setRenderTarget(null);
+    await prontos;
+  }
+
   function aplicar(novos) {
     ligados = novos;
   }
@@ -76,7 +84,8 @@ export function criarQuadro(renderer, cena, camera, { clima, amostras, escalaDoR
     const { escuro = 0 } = momento;
     atualizarMatrizes();
     refletir({ plano: momento.plano, escuro });
-    renderer.shadowMap.needsUpdate = true;
+    renderer.shadowMap.needsUpdate = clima.temSombraDePerto || !temSombraPronta;
+    temSombraPronta = true;
     renderer.setRenderTarget(alvos.cena);
     renderer.render(cena, camera);
     let imagem = alvos.cena.texture;
@@ -97,7 +106,7 @@ export function criarQuadro(renderer, cena, camera, { clima, amostras, escalaDoR
     matrizes.quadroAnterior.copy(matrizes.mundoPraTela);
   }
 
-  return { ajustar, desenhar, aplicar };
+  return { ajustar, desenhar, aplicar, montarProgramas };
 }
 
 function criarAlvos(amostras) {

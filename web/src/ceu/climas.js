@@ -9,7 +9,7 @@ function apontarSol(rumo, altura) {
 }
 
 /** O que um dia seco tem: nada molhado, nenhuma lâmpada acesa. */
-const SECO_E_CLARO = { molhado: 0, chuva: 0, lampadas: 0, janelas: 0, farol: 0, letreiros: 0, luzNoAr: 0, brilho: 0.075 };
+const SECO_E_CLARO = { molhado: 0, chuva: 0, lampadas: 0, janelas: 0, farol: 0, letreiros: 0, luzNoAr: 0, brilho: 0.075, temSombraDePerto: true };
 
 /** Tarde de céu azul com nuvem branca, sol atrás do ombro de quem vai pra Zona Sul: ilumina as fachadas e a Pedra da Gávea. */
 const TARDE_CLARA = {
@@ -33,7 +33,8 @@ const TARDE_CLARA = {
 /** Fim de dia fechado, com a chuva caindo: céu baixo, poste e farol acesos, asfalto virando espelho. */
 const CHUVA = {
   id: 'chuva', nome: 'Chuva',
-  molhado: 1, chuva: 1, lampadas: 0.8, janelas: 0.75, farol: 0.75, letreiros: 0.9, luzNoAr: 0.17, brilho: 0.1,
+  molhado: 1, chuva: 1, lampadas: 0.8, janelas: 0.75, farol: 0.75, letreiros: 0.9, luzNoAr: 0.17, brilho: 0.1, temSombraDePerto: false, // céu fechado não faz sombra marcada: fica a mancha embaixo do carro
+ 
   direcaoDoSol: apontarSol(312, 62),
   corDoSol: corLinear(0.62, 0.67, 0.74),
   luzDoSol: 0.55,
@@ -52,7 +53,7 @@ const CHUVA = {
 /** Noite depois da chuva: o chão ainda molhado devolve a luz dos postes e das janelas. */
 const NOITE = {
   id: 'noite', nome: 'Noite',
-  molhado: 0.9, chuva: 0, lampadas: 1.15, janelas: 1, farol: 1, letreiros: 1.5, luzNoAr: 0.1, brilho: 0.17,
+  molhado: 0.9, chuva: 0, lampadas: 1.15, janelas: 1, farol: 1, letreiros: 1.5, luzNoAr: 0.1, brilho: 0.17, temSombraDePerto: false,
   direcaoDoSol: apontarSol(40, 52), //                         à noite quem faz as vezes do sol é a lua
   corDoSol: corLinear(0.026, 0.034, 0.054),
   luzDoSol: 3.6,

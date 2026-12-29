@@ -16,9 +16,13 @@ export function criarCeu(renderer, cena, clima, { larguraDoPanorama, passosDaNuv
   [cupula, sol].forEach((peca) => peca.layers.enable(NO_REFLEXO));
   let semNuvens = null;
 
+  // O programa das nuvens é o mais pesado de montar: começa logo, enquanto a avenida é erguida.
+  const pincel = criarPasse(CEU_EM_PANORAMA, criarUniformes(clima, passosDaNuvem));
+  const pincelPronto = pincel.montarPrograma(renderer, panorama);
+
   /** Pinta em fatias pra tela não travar; `aoAvancar` recebe de 0 a 1. */
   async function pintar(aoAvancar, respirar) {
-    const pincel = criarPasse(CEU_EM_PANORAMA, criarUniformes(clima, passosDaNuvem));
+    await pincelPronto;
     for (let fatia = 0; fatia < FATIAS; fatia += 1) {
       pintarFatia(renderer, pincel, panorama, fatia);
       aoAvancar((fatia + 1) / FATIAS);
@@ -35,14 +39,14 @@ export function criarCeu(renderer, cena, clima, { larguraDoPanorama, passosDaNuv
   function aplicar({ nuvens, sombras }) {
     if (!nuvens && !semNuvens) semNuvens = pintarSemNuvens();
     cupula.material.uniforms.uPanorama.value = (nuvens ? panorama : semNuvens).texture;
-    sol.shadow.intensity = sombras ? 1 : 0;
+    sol.shadow.intensity = sombras && clima.temSombraDePerto ? 1 : 0;
   }
 
   function pintarSemNuvens() {
     const limpo = criarPanorama(larguraDoPanorama);
-    const pincel = criarPasse(CEU_EM_PANORAMA, { ...criarUniformes(clima, 1), uCobertura: { value: 0 } });
-    pincel.pintar(renderer, limpo);
-    pincel.dispose();
+    const semNada = criarPasse(CEU_EM_PANORAMA, { ...criarUniformes(clima, 1), uCobertura: { value: 0 } });
+    semNada.pintar(renderer, limpo);
+    semNada.dispose();
     return limpo;
   }
 

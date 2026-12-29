@@ -1,16 +1,25 @@
-# Pista de teste, versão web
+# Avenida das Américas, versão web
 
-A pista de teste do jogo do Unreal refeita pra jogar no navegador, no computador e no celular, com o mesmo traçado
-e o mesmo jeito de dirigir. O que foi pedido, o que ficou igual e o que falta: [plano/PLANO-WEB.md](../plano/PLANO-WEB.md).
+O jogo de carro do Unreal refeito pra jogar no navegador, no computador e no celular, com o mesmo jeito de dirigir. A
+avenida tem 24,7 km, do túnel da Grota Funda ao do Joá, montada com o mapa público. O que foi pedido, o que é igual ao
+real, o que é estimado e o que falta: [plano/PLANO-WEB.md](../plano/PLANO-WEB.md).
 
 ## Rodar
 
 ```
-node server.mjs            abre em http://localhost:8814
+node server.mjs            abre em http://localhost:8815
 node server.mjs --rede     atende também o celular no mesmo Wi-Fi
 ```
 
-Não instala nada: só precisa do Node. Com `--rede` o servidor recusa quem não vem de rede de casa.
+Não instala nada: só precisa do Node. `PORT` muda a porta. Com `--rede` o servidor recusa quem não vem de rede de casa.
+
+No endereço:
+
+| O quê | Como |
+|---|---|
+| O clima | `?clima=sol`, `chuva` ou `noite` (também no menu) |
+| A pista de teste | `?lugar=pista` |
+| A qualidade | `?qualidade=alta` ou `leve`; sem isso, o celular começa na leve |
 
 ## Dirigir
 
@@ -22,46 +31,78 @@ Não instala nada: só precisa do Node. Com `--rede` o servidor recusa quem não
 | Freio de mão, pra derrapar | Espaço | B | botão Derrapa |
 | Trocar a câmera | C ou Tab | Y | botão Câmera |
 | Voltar pra pista | Backspace | Voltar | botão Voltar pra pista |
-| Pausa | Esc ou P | Menu | botão Pausa |
+| Pausa, com os 12 efeitos | Esc ou P | Menu | botão Pausa |
 | Largar de novo | R | | na pausa |
-
-`?qualidade=alta` ou `?qualidade=leve` no endereço força a qualidade; sem isso, o celular começa na leve.
 
 ## O que tem em cada pasta
 
 | Pasta | O que é |
 |---|---|
-| `src/pistas/` | a descrição de cada pista: trechos, cones, arquibancadas, árvores. Pista nova é um arquivo aqui |
-| `src/pista/` | o traçado, a altura do chão, o asfalto e em que o carro bate |
+| `src/avenida/` | a avenida: o corte da rua, prédios, BRT, plantas, trânsito, gente, túneis, montada por pedaços de 240 m |
+| `src/pistas/`, `src/pista/`, `src/cenario/` | a pista de teste: a descrição dela, o traçado e o cenário |
 | `src/direcao/` | a física, os números do carro (`numeros-do-carro.js`), os controles, a câmera e o piloto de teste |
 | `src/carro/` | o carro, feito em código |
-| `src/cenario/`, `src/ceu/`, `src/efeitos/` | árvores, grama, público; céu e sombras; fumaça, fogo, faísca e marca de pneu |
-| `src/imagem/` | borrão de movimento, brilho, raios do sol e riscos de vento |
-| `src/volta/` | o cronômetro, a melhor volta e o fantasma |
-| `src/som/`, `src/tela/` | o som, feito na hora; o que se lê na tela |
+| `src/ceu/` | os climas, as nuvens, a neblina, a sombra larga e a luz dos postes |
+| `src/realismo/` | a lista dos 12 efeitos e o chão molhado |
+| `src/efeitos/` | chuva, água do pneu, fumaça, fogo, faísca e marca de pneu |
+| `src/imagem/` | a ordem de um quadro: reflexo, cena, luz no ar, borrão, brilho e lente |
+| `src/volta/`, `src/som/`, `src/tela/` | cronômetro e fantasma; o som, feito na hora; menu, painel e efeitos |
+| `dados/avenida/` | o mapa pronto pro jogo, gerado por `pecas/avenida/exporta_pra_web.py` |
 | `qa/` | as provas |
+
+Clima novo é um item em `src/ceu/climas.js`. Efeito novo entra em `src/realismo/lista.js`, e cada peça que muda com ele
+tem um `aplicar(ligados)`.
+
+## Refazer os dados da avenida
+
+Só quando o mapa mudar. Precisa de internet, Python com numpy e Pillow, e leva alguns minutos:
+
+```
+python -I -X utf8 pecas/avenida/baixa_a_avenida.py       o traçado e as pistas vizinhas
+python -I -X utf8 pecas/avenida/baixa_a_regiao.py        o relevo, as lagoas e a mata
+python -I -X utf8 pecas/avenida/baixa_os_marcos.py       os shoppings e os mercados
+python -I -X utf8 pecas/avenida/baixa_os_predios.py      prédios, postos, passarelas, muros
+python -I -X utf8 pecas/avenida/baixa_as_ruas.py         as ruas do bairro e os picos
+python -I -X utf8 pecas/avenida/exporta_pra_web.py       junta tudo em web/dados/avenida (1 minuto)
+```
 
 ## Provas
 
+As que não abrem navegador:
+
 ```
-node qa/mede-a-direcao.mjs                 os números da direção ao lado dos do original (não abre navegador)
-node qa/confere-tracado.mjs <json>         o traçado contra o do original (ver o começo do arquivo)
-node qa/volta.cjs <pasta>                  volta inteira, recorde, fantasma, corte de caminho e batida
-node qa/joga.cjs                           joga pelo teclado
-node qa/toque.cjs [celular|empe]           joga com dois dedos
-node qa/ritmo.cjs [tela] [segundos] [freio] quadros por segundo
-node qa/som.cjs                            volume e tom, sem tocar nada
-node qa/fotografa.cjs <pasta> [tela] [metros]   fotos em pontos da pista
-node qa/vitrine.cjs <pasta>                fotos do carro parado
-node qa/derrapa.cjs <pasta>                fotos da derrapada, dos cones e da grama
+node qa/mede-a-direcao.mjs                 os números da direção ao lado dos do original
+node qa/travessia.mjs                      o piloto cruza a avenida inteira
+node qa/corte-da-avenida.mjs [km,km]       a rua atravessada, tira por tira
+node qa/confere-tracado.mjs <json>         o traçado da pista de teste contra o do original
 ```
 
-As que abrem navegador pedem o servidor ligado, o Chrome e o Playwright (`PLAYWRIGHT_PATH`, ou o do laboratório do
-Chrome em `%LOCALAPPDATA%/notebooklm-lab`). Rodar uma de cada vez.
+As que abrem, uma de cada vez, com o servidor ligado:
+
+```
+node qa/telas.cjs <pasta> [tela] [busca]   menu, correndo e pausa; confere botão fora da tela ou pequeno
+node qa/efeitos.cjs <pasta> [clima]        cada efeito desligado e ligado, no mesmo lugar
+node qa/olha.cjs <pasta> <metros:graus:altura,...> [busca]   a rua sem o carro, como no Street View
+node qa/chegada.cjs <pasta> [busca]        do Jardim Oceânico ao Joá: cronômetro, aviso, recorde
+node qa/joga.cjs [tela] [busca]            joga pelo teclado
+node qa/toque.cjs [celular|empe]           joga com dois dedos
+node qa/freio-de-mao.cjs [busca]           a derrapada na avenida
+node qa/engasgos.cjs [segundos] [busca] [tela]   corre de verdade e lista cada quadro lento
+node qa/ritmo.cjs [tela] [segundos] [freio] [busca]   quadros por segundo
+node qa/onde-gasta.cjs [tela] [busca]      que função gasta o tempo do processador
+node qa/som.cjs [busca]                    volume e tom, sem tocar nada
+node qa/volta.cjs, derrapa.cjs, vitrine.cjs, fotografa.cjs <pasta>   a pista de teste e o carro parado
+```
+
+Pedem o Chrome e o Playwright (`PLAYWRIGHT_PATH`, ou o do laboratório do Chrome em `%LOCALAPPDATA%/notebooklm-lab`).
+`ENDERECO` muda o servidor da prova.
 
 ## O que veio de fora
 
+- **OpenStreetMap**, © colaboradores do OpenStreetMap, licença ODbL: ruas, prédios, estações e o resto do mapa. O crédito
+  aparece no menu e não pode sair.
+- **Terrain Tiles**, no AWS Open Data: o relevo.
 - **three.js r184**, licença MIT, em `vendor/` (a licença vai junto).
 - **Nunito**, letra de licença aberta (SIL Open Font License 1.1), em `fontes/`.
-- Peças do jogo Corrida na chuva, nosso: céu, brilho, borrão, partículas e as formas do carro.
-- Nada do Unreal: nenhum modelo, som ou textura da Epic entrou aqui.
+- Peças do jogo Corrida na chuva, nosso: céu, reflexo, luz no ar, brilho, borrão, partículas, gota na lente e as formas do carro.
+- Nada do Unreal nem do Google: nenhum modelo, som, foto ou textura.

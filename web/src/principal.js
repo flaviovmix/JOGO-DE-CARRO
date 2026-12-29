@@ -77,14 +77,15 @@ function ajustarTamanho() {
   perseguicao.camera.aspect = largura / altura;
 }
 
-/** Pinta o céu, monta o cenário em volta da largada e desenha um quadro com tudo, pra nada engasgar depois. */
+/** Monta o cenário em volta da largada, pinta o céu e desenha um quadro com tudo, pra nada engasgar depois. */
 async function carregar() {
-  await mundo.ceu.pintar((parte) => { barra.value = 0.15 + parte * 0.35; }, respirar);
+  await mundo.cenario.montar(jogo.estado.carro.lugar.s, (parte) => { barra.value = 0.15 + parte * 0.35; }, respirar);
+  await mundo.ceu.pintar((parte) => { barra.value = 0.5 + parte * 0.2; }, respirar);
   mundo.ligarAmbiente();
   aplicarEfeitos(ligados);
-  await mundo.cenario.montar(jogo.estado.carro.lugar.s, (parte) => { barra.value = 0.5 + parte * 0.45; }, respirar);
   Object.assign(obstaculos, mundo.cenario.lerObstaculos());
   avancar(0);
+  await quadro.montarProgramas();
   mundo.aquecer(() => desenhar(0));
   barra.value = 1;
   await respirar();
@@ -127,12 +128,18 @@ function avancar(dt) {
   const { estado } = jogo;
   const comandos = controles.ler();
   if (dt > 0) painel.avisar(jogo.avancar(comandos, dt));
-  if (dt > 0 && !estado.isAssistindo) som.acompanhar(estado.carro, comandos.acelera);
+  if (dt > 0 && !estado.isAssistindo) som.acompanhar(estado.carro, comandos.acelera, lerAr());
   mundo.animar(estado, jogo.lerFantasma(), dt);
   if (document.body.dataset.tela === 'menu') perseguicao.passear(estado.carro, mundo.carro.chassi, estado.tempo);
   else perseguicao.acompanhar(estado.carro, mundo.carro.chassi, estado.tempo, dt);
   mundo.cenario.acompanhar(estado, perseguicao.camera, dt);
   painel.mostrar(estado.carro, jogo.volta, jogo.lerMelhor());
+}
+
+/** Quanto chove e quanto a rua está molhada onde o carro está: no túnel, nada. */
+function lerAr() {
+  const aoArLivre = 1 - (mundo.cenario.lerEscuro?.() ?? 0);
+  return { chuva: clima.chuva * aoArLivre, molhado: clima.molhado * aoArLivre };
 }
 
 function desenhar(dt) {

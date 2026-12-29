@@ -44,7 +44,7 @@ export function criarCenarioDaAvenida({ cena, renderer, lugar, clima, perfil, gr
   const transito = criarTransito(corte, luz, perfil);
   const bairro = criarBairro(dados, corte, grao, sombraLarga, transito.carro);
   const tuneis = criarTuneis(dados, regiao, corte, { terreno: terreno.material, concreto: rua.concreto, luzDoTunel, grao, sombraLarga });
-  const [passarelas, postos, muros, metro] = [criarPassarelas(dados, corte, rua.concreto), criarPostos(dados, corte, luz), criarMuros(dados, corte, rua.concreto), criarTetoDoMetro(dados, corte)];
+  const [passarelas, postos, muros, metro] = [criarPassarelas(dados, corte, rua.concreto), criarPostos(dados, corte, luz), criarMuros(dados, corte, rua.concreto), criarTetoDoMetro(dados, corte, sombraLarga)];
   const predios = criarPredios(dados, corte, regiao, { grao, ...luz });
   const chaoDeCima = criarChaoVistoDeCima(perfil.alcanceDaGrama * 1.5);
   const grama = criarGrama({ clima, sombraLarga, grao, chao: chaoDeCima.uniformes, corDoGramado: COR_DO_GRAMADO_DA_AVENIDA }, perfil);

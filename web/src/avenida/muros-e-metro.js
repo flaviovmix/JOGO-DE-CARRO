@@ -1,6 +1,7 @@
 import { Group, Mesh, MeshStandardMaterial, Vector2 } from 'three';
 import { criarVareta } from '../carro/formas.js';
 import { juntar } from '../carro/roda.js';
+import { vestirTodosDeSol } from '../ceu/material-com-sol.js';
 import { emMetros, repartirPorPedaco } from './coisas-do-mapa.js';
 import { criarMontagem } from './montagem.js';
 import { porBarra } from './passarelas.js';
@@ -43,10 +44,11 @@ export function criarMuros({ coisas }, corte, concreto) {
 }
 
 /** O teto branco de treliça da estação do metrô no fim da avenida, por cima da estação do BRT. */
-export function criarTetoDoMetro({ avenida }, corte) {
+export function criarTetoDoMetro({ avenida }, corte, sombraLarga) {
   const estacao = avenida.estacoes.find(({ nome }) => nome.startsWith('Jardim Oceânico'));
   const material = new MeshStandardMaterial({ color: 0xe9ebea, roughness: 0.45, metalness: 0.1 });
   const chapa = new MeshStandardMaterial({ color: 0xf2f3f1, roughness: 0.6, side: 2, transparent: true, opacity: 0.88 });
+  vestirTodosDeSol({ material, chapa }, sombraLarga);
 
   function montar({ de, ate, origem }) {
     const meio = estacao ? Math.round((estacao.de + estacao.ate) / 2) : -1;

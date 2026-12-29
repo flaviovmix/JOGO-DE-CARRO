@@ -63,9 +63,11 @@ export function criarMobiliario({ avenida, coisas }, corte, { sombraLarga, clima
     const lugares = [];
     const canteiros = [lerTira('meio-5'), lerTira('meio-3')];
     for (let s = Math.ceil(comeco / ENTRE_POSTES) * ENTRE_POSTES; s < fim; s += ENTRE_POSTES) {
-      canteiros.forEach((tira) => {
-        const { esquerda, direita, isCortada } = corte.medirTira(tira, s);
-        if (direita - esquerda > 0.9 && !isCortada) lugares.push({ s, ...pousar(s, Math.max((esquerda + direita) / 2, esquerda + 0.6), origem) });
+      const noCanteiro = canteiros.map((tira) => corte.medirTira(tira, s)).filter(({ esquerda, direita, isCortada }) => direita - esquerda > 0.9 && !isCortada);
+      const calcada = corte.medirTira(lerTira('calcada-direita'), s);
+      const naCalcada = !noCanteiro.length && calcada.direita - calcada.esquerda > 1.5 ? [{ ...calcada, direita: calcada.esquerda + 1.2 }] : [];
+      [...noCanteiro, ...naCalcada].forEach(({ esquerda, direita }) => {
+        lugares.push({ s, ...pousar(s, Math.max((esquerda + direita) / 2, esquerda + 0.6), origem) });
       });
     }
     return lugares;

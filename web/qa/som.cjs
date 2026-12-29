@@ -1,7 +1,8 @@
 // Mede o som sem tocar nada: põe um medidor na saída e lê o volume e o tom em cada situação.
-//   node qa/som.cjs
+//   node qa/som.cjs [busca]     sem busca, na pista de teste; com ?clima=chuva, na avenida molhada
 const { abrirJogo, contarErros } = require('./navegador.cjs');
 
+const [busca = '?lugar=pista'] = process.argv.slice(2);
 const SITUACOES = {
   'parado, motor ligado': { kmh: 0, comandos: {} },
   'acelerando a 90': { kmh: 90, comandos: { acelera: 1 } },
@@ -13,7 +14,7 @@ const SITUACOES = {
 };
 
 (async () => {
-  const { pagina, erros, isPronto, fechar } = await abrirJogo();
+  const { pagina, erros, isPronto, fechar } = await abrirJogo({ busca });
   if (isPronto) {
     await pagina.evaluate(porMedidor);
     await pagina.click('[data-acao="correr"]');
@@ -39,14 +40,14 @@ function porMedidor() {
 }
 
 async function medir({ kmh, comandos, lugar = { s: 300, d: 0 } }) {
-  const { jogo, som } = globalThis.provaDoJogo;
+  const { jogo, som, lugar: { clima } } = globalThis.provaDoJogo;
   const todos = { direcao: 0, acelera: 0, freia: 0, freioDeMao: 0, turbo: false, ...comandos };
   jogo.nascer(lugar.s, lugar.d);
   const { carro } = jogo.estado;
   Object.assign(carro, { vx: (Math.sin(carro.rumo) * kmh) / 3.6, vz: (-Math.cos(carro.rumo) * kmh) / 3.6 });
   for (let i = 0; i < 36; i += 1) {
     jogo.avancar(todos, 1 / 60);
-    som.acompanhar(carro, todos.acelera);
+    som.acompanhar(carro, todos.acelera, clima);
     await new Promise((pronto) => { setTimeout(pronto, 16); });
   }
   const { medidor } = globalThis;

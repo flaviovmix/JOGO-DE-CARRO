@@ -28,7 +28,8 @@ export function criarSom() {
     return isLigado;
   }
 
-  function acompanhar(carro, acelera) {
+  /** `ar`: { chuva, molhado }, de 0 a 1; dentro do túnel os dois são zero. */
+  function acompanhar(carro, acelera, { chuva = 0, molhado = 0 } = {}) {
     if (!mesa) return;
     const { canais, contexto, motor } = mesa;
     const agora = contexto.currentTime;
@@ -43,6 +44,8 @@ export function criarSom() {
     mudar('grama', carro.chao === 'grama' && !carro.isNoAr ? Math.min(1, pressa * 2.4) * 0.5 : 0);
     mudar('zebra', carro.chao === 'zebra' ? 0.34 * Math.abs(Math.sin(agora * Math.abs(carro.velocidade) * 2.1)) : 0, 0.008);
     mudar('turbo', carro.turbo.forca * 0.3);
+    mudar('chuva', chuva * (0.2 + pressa * 0.12), 0.25);
+    mudar('agua', isNoAsfalto ? molhado * Math.min(1, pressa * 1.6) * 0.16 : 0, 0.1);
     canais.turbo.filtro.frequency.setTargetAtTime(900 + carro.turbo.forca * 2600, agora, 0.12);
     if (carro.pancada > 0.12) bater(carro.pancada);
     if (turboDeAntes && !carro.turbo.isAtivo) soprarValvula();
@@ -83,6 +86,7 @@ function montarMesa() {
     canais: {
       pneu: abrirCanal('bandpass', 900, 5), vento: abrirCanal('bandpass', 480, 0.5), grama: abrirCanal('lowpass', 260, 0.8),
       zebra: abrirCanal('lowpass', 150, 2), turbo: abrirCanal('bandpass', 1200, 1.6),
+      chuva: abrirCanal('highpass', 2600, 0.4), agua: abrirCanal('bandpass', 1900, 0.7), //  a chuva na lata e o chiado do pneu na rua molhada
     },
   };
 }

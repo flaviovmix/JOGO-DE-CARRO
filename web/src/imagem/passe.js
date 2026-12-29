@@ -23,5 +23,13 @@ export function criarPasse(fragmento, uniformes, opcoes = {}) {
     renderer.render(malha, camera);
   }
 
-  return { uniformes, pintar, dispose: () => material.dispose() };
+  /** Manda a placa montar o programa sem parar a tela; dá pra fazer outra coisa enquanto isso. */
+  function montarPrograma(renderer, alvo) {
+    renderer.setRenderTarget(alvo);
+    const pronto = renderer.compileAsync(malha, camera);
+    renderer.setRenderTarget(null);
+    return pronto;
+  }
+
+  return { uniformes, pintar, montarPrograma, dispose: () => material.dispose() };
 }

@@ -210,7 +210,7 @@ if (isLaje) {
     float onda = sin(aoLado * 0.21 + sorte * 6.0) + 0.6 * sin(aoLado * 0.47);
     float vao = smoothstep(0.25, 0.4, onda + 0.35 * sin(acima * 0.18));
     cor = mix(cor * (0.8 + 0.25 * cos(aoLado * 0.42)), vec3(0.03, 0.035, 0.04), vao);
-    acesa = vec3(1.0, 0.8, 0.5) * vao * uNoite * 0.8;
+    acesa = vec3(1.0, 0.8, 0.5) * vao * uNoite * mix(0.4, 0.14, fract(acima / 9.0));
   }
 }
 diffuseColor.rgb = cor;
