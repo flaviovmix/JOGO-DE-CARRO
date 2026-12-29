@@ -201,10 +201,10 @@ function porFrenteETraseira(bancada, { corpo, isAlto }, isPerto) {
   const [frente, tras] = [corpo[0][0], corpo.at(-1)[0]];
   const sobe = isAlto ? 0.14 : 0;
   [-1, 1].forEach((lado) => {
-    bancada.caixa([0.34, 0.12, 0.14], [lado * 0.56, 0.665 + sobe, frente + 0.07], PECA.farol);
-    bancada.caixa([0.24, isAlto ? 0.26 : 0.17, 0.14], [lado * 0.62, 0.8 + sobe, tras - 0.07], PECA.lanterna);
+    bancada.caixa([0.3, 0.12, 0.1], [lado * 0.47, 0.655 + sobe, frente + 0.035], PECA.farol);
+    bancada.caixa([0.2, isAlto ? 0.22 : 0.15, 0.1], [lado * 0.53, 0.78 + sobe, tras - 0.04], PECA.lanterna);
   });
-  bancada.caixa([0.74, 0.1, 0.06], [0, 0.62 + sobe, frente - 0.005], PECA.preto);
+  bancada.caixa([0.6, 0.1, 0.06], [0, 0.62 + sobe, frente - 0.005], PECA.preto);
   bancada.caixa([1.0, 0.13, 0.08], [0, 0.4 + sobe, frente + 0.01], PECA.preto);
   bancada.caixa([1.1, 0.12, 0.08], [0, 0.4 + sobe, tras - 0.01], PECA.preto);
   if (!isPerto) return;
@@ -237,7 +237,7 @@ function fazerCarroDeCaixas() {
 /** Farol e lanterna acesos, pra quem está andando: por cima dos apagados. */
 function fazerLuzes({ corpo, isAlto }) {
   const [frente, tras, sobe] = [corpo[0][0], corpo.at(-1)[0], isAlto ? 0.14 : 0];
-  const pecas = [-1, 1].flatMap((lado) => [[[0.3, 0.09, 0.04], [lado * 0.56, 0.665 + sobe, frente - 0.012], [1, 0.97, 0.9]], [[0.2, 0.12, 0.04], [lado * 0.62, 0.8 + sobe, tras + 0.012], [0.75, 0.03, 0.03]]]);
+  const pecas = [-1, 1].flatMap((lado) => [[[0.26, 0.08, 0.02], [lado * 0.47, 0.655 + sobe, frente - 0.02], [1, 0.97, 0.9]], [[0.17, 0.11, 0.02], [lado * 0.53, 0.78 + sobe, tras + 0.014], [0.75, 0.03, 0.03]]]);
   const caixas = pecas.map(([medidas, [x, y, z], cor]) => ({ geometria: new BoxGeometry(...medidas).translate(x, y, z).toNonIndexed(), cor }));
   const geometria = new BufferGeometry();
   geometria.setAttribute('position', new BufferAttribute(new Float32Array(caixas.flatMap((uma) => [...uma.geometria.attributes.position.array])), 3));
