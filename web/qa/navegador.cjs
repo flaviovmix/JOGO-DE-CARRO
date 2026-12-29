@@ -5,6 +5,7 @@ const PLAYWRIGHT = process.env.PLAYWRIGHT_PATH ?? path.join(process.env.LOCALAPP
 const ENDERECO = process.env.ENDERECO ?? 'http://localhost:8814/';
 const TELAS = {
   deitada: { viewport: { width: 1280, height: 720 } },
+  cheia: { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1.25 },
   celular: { viewport: { width: 852, height: 393 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
   empe: { viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
 };

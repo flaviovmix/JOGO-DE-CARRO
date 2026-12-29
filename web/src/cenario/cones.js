@@ -9,7 +9,7 @@ const VOLTAM_DEPOIS_DE = 14; //        segundos deitado, com o carro longe
 const LONGE = 60;
 
 /** Os cones soltos da área de derrapar: o carro joga pra longe, eles rolam, param e depois voltam pro lugar. */
-export function criarCones(lugares, tracado) {
+export function criarCones(lugares, tracado, { aoDerrubar }) {
   const grupo = new Group();
   const pecas = criarPecas();
   const cones = lugares.map(({ s, d }) => {
@@ -19,11 +19,10 @@ export function criarCones(lugares, tracado) {
     grupo.add(desenho);
     return arrumar({ casa: new Vector3(x, y, z), desenho, lugar: new Vector3(), pulo: new Vector3(), giro: new Vector3(), pose: new Quaternion() });
   });
-  let derrubados = 0;
 
   function avancar(carro, dt) {
     cones.forEach((cone) => {
-      if (isEncostando(carro, cone.lugar)) derrubados += chutar(cone, carro);
+      if (isEncostando(carro, cone.lugar) && chutar(cone, carro)) aoDerrubar();
       if (!cone.isSolto) return;
       voar(cone, dt);
       cone.parado += dt;
@@ -32,7 +31,7 @@ export function criarCones(lugares, tracado) {
     });
   }
 
-  return { grupo, avancar, lerDerrubados: () => derrubados, arrumarTudo: () => { derrubados = 0; cones.forEach(arrumar); } };
+  return { grupo, avancar, arrumarTudo: () => cones.forEach(arrumar) };
 }
 
 function arrumar(cone) {
@@ -53,10 +52,10 @@ function isEncostando(carro, lugar) {
   return Math.abs(praFrente) < ALCANCE.frente && Math.abs(praDireita) < ALCANCE.lado && lugar.y - carro.y < 1.2;
 }
 
-/** Devolve 1 na primeira pancada e 0 se o cone já estava caído. */
+/** Devolve true só na primeira pancada: cone já caído não conta de novo. */
 function chutar(cone, carro) {
   const pressa = Math.hypot(carro.vx, carro.vz);
-  if (pressa < 0.5) return 0;
+  if (pressa < 0.5) return false;
   const longe = Math.hypot(cone.lugar.x - carro.x, cone.lugar.z - carro.z) || 1;
   const [paraX, paraZ] = [(cone.lugar.x - carro.x) / longe, (cone.lugar.z - carro.z) / longe];
   const sorte = Math.random();
@@ -65,7 +64,7 @@ function chutar(cone, carro) {
   cone.parado = 0;
   const isPrimeira = !cone.isSolto;
   cone.isSolto = true;
-  return isPrimeira ? 1 : 0;
+  return isPrimeira;
 }
 
 const pedaco = new Quaternion();

@@ -31,6 +31,8 @@ export const PISTA_DE_TESTE = {
   ],
   area: { s: [150, 450], d: [-128, -7], linhaDosCones: -45, circulos: { s: 330, d: -95, raios: [15, 30] } },
   cones: [...criarConesEmFila(), ...criarConesEmRoda()],
+  arquibancadas: [{ s: 78, d: 21 }, { s: 152, d: 21 }, { s: 1760, d: -22 }],
+  alamedas: [{ de: 1035, ate: 1335, d: -18, entre: 27 }, { de: 1052, ate: 1335, d: 18, entre: 27 }, { de: 1930, ate: 2110, d: -19, entre: 29 }, { de: 1470, ate: 1560, d: -19, entre: 26 }],
   relevo: {
     igualAPistaAte: 11, soltaDaPistaEm: 45, morrosComecamA: 150, morrosCheiosA: 400, alturaDosMorros: 45, sobraEmVolta: 450, passo: 4,
     ondas: [

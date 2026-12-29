@@ -34,7 +34,7 @@ export const VOLANTE = {
   contraEsterco: 0.55, //      a roda da frente ajuda a sair da derrapada
 };
 
-export const CHASSI = { eixoDaFrente: 1.35, eixoDeTras: 1.29, bitola: 1.62, giro: 1.55, alturaDoPeso: 0.42 };
+export const CHASSI = { eixoDaFrente: 1.35, eixoDeTras: 1.29, bitola: 1.62, giro: 1.55 };
 
 export const TURBO = { empurrao: 9, ate: 290 / 3.6, dura: 3, enche: 10 };
 

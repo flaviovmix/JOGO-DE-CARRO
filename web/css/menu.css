@@ -21,7 +21,7 @@
 }
 
 .menu-titulo {
-  font-size: clamp(44px, 11vh, 104px);
+  font-size: min(clamp(44px, 11vh, 104px), 12.5vw);
   font-weight: 1000;
   line-height: 0.95;
   letter-spacing: -0.02em;

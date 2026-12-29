@@ -10,6 +10,7 @@ import { criarRelevo } from './pista/relevo.js';
 import { criarTracado } from './pista/tracado.js';
 import { PISTA_DE_TESTE } from './pistas/pista-de-teste.js';
 import { criarVigiaDoRitmo, escolherPerfil } from './qualidade.js';
+import { criarSom } from './som/som.js';
 import { criarPainel } from './tela/painel.js';
 
 const PASSO_MAXIMO = 0.05;
@@ -22,9 +23,10 @@ const renderer = criarRenderer();
 const tracado = criarTracado(pista);
 const relevo = criarRelevo(pista, tracado);
 const chao = criarChao(pista, tracado, relevo);
-const mundo = criarMundo(renderer, { pista, tracado, relevo, clima, perfil });
+const som = criarSom();
+const mundo = criarMundo(renderer, { pista, tracado, relevo, clima, perfil, som });
 const perseguicao = criarCamera();
-const jogo = criarJogo({ pista, tracado, chao });
+const jogo = criarJogo({ pista, tracado, chao, obstaculos: mundo.obstaculos });
 const quadro = criarQuadro(renderer, mundo.cena, perseguicao.camera, { clima, ...perfil });
 const painel = criarPainel(document, tracado);
 const ritmo = criarVigiaDoRitmo(perfil, ajustarTamanho);
@@ -35,6 +37,10 @@ const acoes = {
   sair: () => { recomecar(true); mudarDeTela('menu'); },
   voltar: () => { jogo.voltarPraPista(); perseguicao.soltar(); },
   camera: () => perseguicao.trocarVista(),
+  som: () => {
+    const isLigado = som.alternar();
+    document.querySelector('[data-acao="som"]').textContent = isLigado ? 'Som ligado' : 'Som desligado';
+  },
 };
 const controles = criarControles(document.querySelectorAll('[data-comando]'), { aoAcionar: (acao) => acionar(acao) });
 let ultimoInstante = 0;
@@ -71,7 +77,7 @@ async function carregar() {
   const respirar = () => new Promise((pronto) => { setTimeout(pronto, 0); });
   await mundo.ceu.pintar((andamento) => { barra.value = andamento * 0.8; }, respirar);
   avancar(0);
-  desenhar(0);
+  mundo.aquecer(() => desenhar(0));
   barra.value = 1;
   await respirar();
 }
@@ -88,21 +94,25 @@ function girar(instante) {
 /** Um passo do jogo. Com `dt` zero (pausa) o mundo congela. */
 function avancar(dt) {
   const { estado } = jogo;
-  if (dt > 0) painel.avisar(jogo.avancar(controles.ler(), dt));
-  mundo.animar(estado, dt);
-  perseguicao.acompanhar(estado.carro, mundo.carro.chassi, estado.tempo, dt);
+  const comandos = controles.ler();
+  if (dt > 0) painel.avisar(jogo.avancar(comandos, dt));
+  if (dt > 0 && !estado.isAssistindo) som.acompanhar(estado.carro, comandos.acelera);
+  mundo.animar(estado, jogo.lerFantasma(), dt);
+  if (document.body.dataset.tela === 'menu') perseguicao.passear(estado.carro, mundo.carro.chassi, estado.tempo);
+  else perseguicao.acompanhar(estado.carro, mundo.carro.chassi, estado.tempo, dt);
+  mundo.acompanharCamera(perseguicao.camera, estado.tempo);
   painel.mostrar(estado.carro, jogo.volta, jogo.lerMelhor());
 }
 
 function desenhar(dt) {
   const { carro, tempo } = jogo.estado;
-  mundo.carro.chassi.visible = !perseguicao.isPresa();
+  mundo.carro.chassi.visible = document.body.dataset.tela === 'menu' || !perseguicao.isPresa();
   quadro.desenhar({ tempo, dt, vento: carro.turbo.forca, mundoPraCarro: perseguicao.mundoPraCarro });
 }
 
 function recomecar(isAssistindo) {
   jogo.recomecar({ isAssistindo });
-  mundo.cones.arrumarTudo();
+  mundo.limpar();
   perseguicao.soltar();
   controles.soltarTudo();
 }
@@ -110,6 +120,8 @@ function recomecar(isAssistindo) {
 function mudarDeTela(tela) {
   if (tela === 'correndo' && jogo.estado.isAssistindo) recomecar(false);
   document.body.dataset.tela = tela;
+  if (tela === 'correndo') som.acordar();
+  else som.pausar();
 }
 
 function acionar(acao) {
@@ -123,7 +135,7 @@ function ligarBotoes() {
     botao.blur();
     acoes[botao.dataset.acao]();
   }));
-  const atalhos = { Escape: 'pausar', KeyP: 'pausar', KeyC: 'camera', Tab: 'camera', KeyR: 'recomecar', Backspace: 'voltar' };
+  const atalhos = { Escape: 'pausar', KeyP: 'pausar', KeyC: 'camera', Tab: 'camera', KeyM: 'som', KeyR: 'recomecar', Backspace: 'voltar' };
   addEventListener('keydown', (evento) => {
     const acao = atalhos[evento.code];
     const isJogando = ['correndo', 'pausa'].includes(document.body.dataset.tela);
@@ -134,4 +146,4 @@ function ligarBotoes() {
 }
 
 // Porta de prova: a conferência em qa/ anda o jogo sem esperar o relógio.
-globalThis.provaDoJogo = { jogo, mundo, tracado, ritmo, perseguicao, avancar, desenhar, girar, renderer };
+globalThis.provaDoJogo = { jogo, som, mundo, tracado, ritmo, perseguicao, avancar, desenhar, girar, renderer };

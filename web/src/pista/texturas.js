@@ -1,4 +1,4 @@
-import { CanvasTexture, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, SRGBColorSpace } from 'three';
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat } from 'three';
 
 const TAMANHO = 512;
 
@@ -62,29 +62,3 @@ function suavizar(t) {
   return t * t * (3 - 2 * t);
 }
 
-const CORES_DAS_PLACAS = ['#1f4fb8', '#0f8f86', '#f2f2ee', '#5a2ea6', '#e8641b', '#f2f2ee', '#c81f2d', '#101318'];
-
-/** Placas do muro: uma cor por pedaço, com o nome AFX em algumas. */
-export function criarPlacasDoMuro() {
-  const tela = document.createElement('canvas');
-  tela.width = 2048;
-  tela.height = 64;
-  const pincel = tela.getContext('2d');
-  const largura = tela.width / CORES_DAS_PLACAS.length;
-  CORES_DAS_PLACAS.forEach((cor, i) => {
-    pincel.fillStyle = cor;
-    pincel.fillRect(i * largura, 0, largura, tela.height);
-    if (i % 2 === 1) return;
-    pincel.fillStyle = cor === '#f2f2ee' ? '#101318' : '#ffffff';
-    pincel.font = '900 46px Nunito, sans-serif';
-    pincel.textAlign = 'center';
-    pincel.textBaseline = 'middle';
-    pincel.fillText('AFX', (i + 0.5) * largura, tela.height / 2 + 3);
-  });
-  const textura = new CanvasTexture(tela);
-  textura.colorSpace = SRGBColorSpace;
-  textura.wrapS = RepeatWrapping;
-  textura.anisotropy = 8;
-  textura.repeat.set(1 / 64, 1);
-  return textura;
-}

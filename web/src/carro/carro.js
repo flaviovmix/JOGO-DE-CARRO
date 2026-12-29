@@ -38,7 +38,7 @@ export function criarCarroDesenhado(sombraLarga) {
     disco.emissiveIntensity = molas.calorDoFreio * 5;
   }
 
-  return { chassi, animar };
+  return { chassi, corpo, animar };
 }
 
 /** Mancha escura e macia embaixo do carro: a sombra que existe até onde o sol não bate. */

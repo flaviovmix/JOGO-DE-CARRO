@@ -27,6 +27,7 @@ export function criarCamera() {
   let rumo = null;
   let altura = 0;
   let empurra = 0;
+  let tranco = 0;
 
   function acompanhar(carro, chassi, tempo, dt) {
     const { distancia, altura: acima, mira: alturaDaMira, gruda, isPresa } = VISTAS[vista];
@@ -42,11 +43,30 @@ export function criarCamera() {
     camera.position.set(chassi.position.x - sen * recuo, altura + acima - inclinacao * recuo * 0.45, chassi.position.z + cos * recuo);
     mira.set(chassi.position.x + sen * 7, altura + alturaDaMira + inclinacao * 5, chassi.position.z - cos * 7);
     camera.lookAt(mira);
-    tremer(kmh, turbo, carro.pancada, tempo);
+    tranco = Math.max(tranco * Math.exp(-dt * 6), carro.pancada);
+    tremer(kmh, turbo, tempo);
     camera.fov = medirAbertura(camera.aspect, pressa, turbo);
     camera.updateProjectionMatrix();
     chassi.updateMatrixWorld(true);
     mundoPraCarro.copy(chassi.matrixWorld).invert();
+  }
+
+  /** No menu a câmera passeia devagar em volta do carro, com ele de lado na tela pro título caber. */
+  function passear(carro, chassi, tempo) {
+    const angulo = carro.rumo - 0.68 + Math.sin(tempo * 0.13) * 0.45;
+    const isEmPe = camera.aspect < 1;
+    const longe = isEmPe ? 13 : 5.4;
+    const { x, z } = chassi.position;
+    camera.position.set(x + Math.sin(angulo) * longe, carro.y + 1.05 + Math.sin(tempo * 0.21) * 0.35, z - Math.cos(angulo) * longe);
+    // Mirar ao lado do carro joga ele pro outro lado da tela.
+    const deLado = isEmPe ? 0 : 1.3;
+    mira.set(x + Math.cos(angulo) * deLado, carro.y + (isEmPe ? -0.9 : 0.42), z + Math.sin(angulo) * deLado);
+    camera.lookAt(mira);
+    camera.fov = 40;
+    camera.updateProjectionMatrix();
+    chassi.updateMatrixWorld(true);
+    mundoPraCarro.copy(chassi.matrixWorld).invert();
+    rumo = null;
   }
 
   /** Na derrapada a câmera olha entre o bico e o caminho: dá pra ver pra onde o carro está indo. */
@@ -57,9 +77,9 @@ export function criarCamera() {
     rumo += diferencaDeAngulo(alvo, rumo) * (1 - Math.exp(-dt * gruda));
   }
 
-  function tremer(kmh, turbo, pancada, tempo) {
+  function tremer(kmh, turbo, tempo) {
     const rapido = limitar((kmh - SENSACAO.tremeDepoisDe) / (SENSACAO.termina - SENSACAO.tremeDepoisDe), 0, 1);
-    const graus = rapido * SENSACAO.tremidaEmGraus + turbo * SENSACAO.tremidaNoTurbo * 0.6 + pancada * 2;
+    const graus = rapido * SENSACAO.tremidaEmGraus + turbo * SENSACAO.tremidaNoTurbo * 0.6 + tranco * 2.4;
     camera.rotateX(graus * RAD * ondular(tempo * 21));
     camera.rotateY(graus * RAD * ondular(tempo * 21 + 57.3));
     camera.rotateZ(graus * 0.5 * RAD * ondular(tempo * 21 + 31.7));
@@ -71,7 +91,7 @@ export function criarCamera() {
     return VISTAS[vista].nome;
   }
 
-  return { camera, mundoPraCarro, acompanhar, trocarVista, isPresa: () => Boolean(VISTAS[vista].isPresa), soltar: () => { rumo = null; } };
+  return { camera, mundoPraCarro, acompanhar, passear, trocarVista, isPresa: () => Boolean(VISTAS[vista].isPresa), soltar: () => { rumo = null; } };
 }
 
 /** O original conta o ângulo de lado a lado numa tela 16:9; o three conta de cima a baixo. */

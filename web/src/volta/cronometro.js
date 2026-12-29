@@ -26,10 +26,10 @@ export function criarCronometro(tracado, { largadaEm }) {
     return pedaco === 0 ? cruzarALinha() : null;
   }
 
-  /** Pulou portão pra frente: a volta deixa de valer até passar pela largada. Voltar de ré não conta nada. */
+  /** Pulou portão: a volta deixa de valer até passar pela largada. Voltar um portão de ré não conta nada. */
   function ignorarPulo(pedaco) {
     const pulou = (pedaco - estado.portao + PORTOES) % PORTOES;
-    if (pulou > PORTOES / 2) return null;
+    if (pulou === PORTOES - 1) return null;
     if (pedaco === 0) return recomecarNaLinha();
     if (estado.isValendo) estado.isCortada = true;
     estado.portao = pedaco;

@@ -10,7 +10,7 @@ export function criarSombraLarga({ grade }, direcaoDoSol, tamanho) {
   const alvo = new WebGLRenderTarget(tamanho, Math.round((tamanho * fundo) / largura), {
     format: RedFormat, type: UnsignedByteType, depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, anisotropy: 4,
   });
-  const solDeitado = new Vector2(direcaoDoSol.x, direcaoDoSol.z).divideScalar(direcaoDoSol.y).multiplyScalar(1);
+  const solDeitado = new Vector2(direcaoDoSol.x, direcaoDoSol.z).divideScalar(direcaoDoSol.y);
   const uniformes = {
     uSombraLarga: { value: alvo.texture },
     uCaixaDaSombra: { value: new Vector4(grade.x0, grade.z0, 1 / largura, 1 / fundo) },

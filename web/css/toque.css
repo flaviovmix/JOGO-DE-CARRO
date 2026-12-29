@@ -5,11 +5,11 @@
 
 @media (pointer: coarse) {
   .toque {
-    --lado: clamp(68px, 19vw, 96px);
+    --lado: clamp(66px, 19vmin, 92px);
     position: fixed;
-    inset: auto var(--margem) max(22px, env(safe-area-inset-bottom)) var(--margem);
+    inset: auto var(--margem) max(20px, env(safe-area-inset-bottom)) var(--margem);
     display: grid;
-    grid-template: "mao mao . . turbo" "esquerda direita . . freio" / auto auto 1fr auto auto;
+    grid-template: "mao mao . turbo" "esquerda direita . freio" / auto auto 1fr auto;
     gap: 12px;
     pointer-events: none;
   }
@@ -33,16 +33,13 @@
 
   .toque .toque-esquerda { grid-area: esquerda; font-size: 28px; }
   .toque .toque-direita { grid-area: direita; font-size: 28px; }
-  .toque .toque-mao { grid-area: mao; height: 54px; }
+  .toque .toque-mao { grid-area: mao; height: 54px; align-self: end; }
   .toque .toque-freio { grid-area: freio; }
   .toque .toque-turbo { grid-area: turbo; background: rgb(20 110 255 / 0.5); }
   .toque .toque-turbo.apertado { background: rgb(90 190 255 / 0.85); }
 
   .instrumentos {
-    bottom: calc(max(22px, env(safe-area-inset-bottom)) + 6px);
     right: auto;
-    left: 50%;
-    width: 34vw;
     transform: translateX(-50%);
     text-align: center;
   }
@@ -51,14 +48,49 @@
     font-size: 14px;
   }
 
+  .velocidade-numero {
+    font-size: 42px;
+  }
+
   .turbo-nome {
     display: none;
   }
 }
 
-/* Em pé os botões tomam a largura toda: a velocidade sobe pra cima deles. */
+/* Deitado: a velocidade vai pro alto, no meio, e o mapa fica pequeno do lado dos tempos. */
+@media (pointer: coarse) and (orientation: landscape) {
+  .instrumentos {
+    top: var(--margem-do-topo);
+    bottom: auto;
+    left: 44%;
+    width: 19vw;
+  }
+
+  .tempos {
+    display: grid;
+    grid-template: "agora mapa" auto "lista mapa" 1fr / auto auto;
+    column-gap: 18px;
+  }
+
+  .tempos-agora { grid-area: agora; }
+  .tempos-lista { grid-area: lista; }
+
+  .mapa {
+    grid-area: mapa;
+    width: 58px;
+    margin: 4px 0 0;
+  }
+}
+
+/* Em pé: a velocidade cabe no vão entre os botões de virar e o freio. */
 @media (pointer: coarse) and (orientation: portrait) {
   .instrumentos {
-    bottom: calc(max(22px, env(safe-area-inset-bottom)) + 250px);
+    left: 61%;
+    width: 27vw;
+    bottom: calc(max(20px, env(safe-area-inset-bottom)) + 4px);
+  }
+
+  .velocidade {
+    line-height: 1.1;
   }
 }

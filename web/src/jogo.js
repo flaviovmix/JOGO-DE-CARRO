@@ -9,7 +9,7 @@ const LONGE_DEMAIS = 330; //         m da pista: passou daqui, o carro volta soz
 const PARADO = { direcao: 0, acelera: 0, freia: 0, freioDeMao: 0, turbo: false };
 
 /** As regras do jogo, sem nada de desenho: o carro, o tempo da volta, o recorde e quem está dirigindo. */
-export function criarJogo({ pista, tracado, chao }) {
+export function criarJogo({ pista, tracado, chao, obstaculos }) {
   const piloto = criarPiloto(tracado, { aderencia: 1.6 });
   const cronometro = criarCronometro(tracado, pista);
   const recorde = criarRecorde(pista.id);
@@ -47,6 +47,7 @@ export function criarJogo({ pista, tracado, chao }) {
       const { carro } = estado;
       carro.pancada = 0;
       avancarCarro(carro, estado.isAssistindo ? piloto.dirigir(carro) : comandos ?? PARADO, chao, PASSO);
+      carro.pancada = Math.max(carro.pancada, obstaculos.bater(carro));
       aviso = cronometrar(carro) ?? aviso;
       pancadas.push(carro.pancada);
       estado.sobra -= PASSO;
@@ -71,5 +72,5 @@ export function criarJogo({ pista, tracado, chao }) {
     return isValendo && !estado.isAssistindo ? recorde.lerFantasma(tempo) : null;
   }
 
-  return { estado, volta: cronometro.estado, avancar, recomecar, voltarPraPista, lerFantasma, lerMelhor: recorde.lerMelhor, nascer };
+  return { estado, volta: cronometro.estado, avancar, recomecar, voltarPraPista, lerFantasma, lerMelhor: recorde.lerMelhor, nascer, piloto };
 }

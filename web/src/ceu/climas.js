@@ -18,7 +18,7 @@ export const FIM_DE_TARDE = {
   horizonte: corLinear(0.98, 0.62, 0.36),
   horizonteOposto: corLinear(0.42, 0.5, 0.64),
   sombraDaNuvem: corLinear(0.36, 0.34, 0.42),
-  cobertura: 0.55,
+  cobertura: 0.5,
   densidade: 6,
   neblina: 0.00085,
   exposicao: 0.82,
