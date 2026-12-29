@@ -5,6 +5,7 @@ import { avancarTurbo, criarTurbo } from './turbo.js';
 
 const DEVAGAR = 3; //                      m/s: abaixo disso a conta do pneu usa este mínimo, senão ela treme
 const DERRAPAGEM_MAXIMA = 0.85; //         rad: passou disso, uma mão invisível segura o carro de rodar
+const TEMPO_DA_SUSPENSAO = 0.2; //         s
 const ENTRE_EIXOS = CHASSI.eixoDaFrente + CHASSI.eixoDeTras;
 
 /** Um carro parado em (x, z), apontando pro `rumo`. */
@@ -12,7 +13,7 @@ export function criarCarro({ x, z, rumo }, chao) {
   const { altura, tipo, lugar } = chao.sentir(x, z);
   return {
     x, y: altura, z, rumo,
-    vx: 0, vy: 0, vz: 0, giro: 0,
+    vx: 0, vy: 0, vz: 0, giro: 0, subida: 0,
     volante: 0, esterco: 0,
     velocidade: 0, deLado: 0, derrapagem: 0,
     aceleracao: { frente: 0, lado: 0, cima: 0 },
@@ -171,7 +172,10 @@ function pisarNoChao(carro, chao, dt) {
   }
   if (carro.isNoAr) carro.pancada = limitar((subidaDoChao - carro.vy) / 5, 0, 1);
   carro.aceleracao.cima = (subidaDoChao - carro.vy) / dt - GRAVIDADE;
-  Object.assign(carro, { y: altura, vy: carro.isNoAr ? 0 : subidaDoChao, isNoAr: false, tempoNoAr: 0 });
+  // Só subida que dura joga o carro pra cima. Meio-fio passa rápido demais: a suspensão engole e ele não decola.
+  carro.subida += (subidaDoChao - carro.subida) * Math.min(1, dt / TEMPO_DA_SUSPENSAO);
+  if (subidaDoChao > carro.subida + 6) carro.pancada = Math.max(carro.pancada, 0.1);
+  Object.assign(carro, { y: altura, vy: carro.isNoAr ? 0 : Math.min(subidaDoChao, carro.subida), isNoAr: false, tempoNoAr: 0 });
 }
 
 function medirRampa(carro, chao) {

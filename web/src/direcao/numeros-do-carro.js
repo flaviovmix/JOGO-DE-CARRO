@@ -42,5 +42,6 @@ export const TURBO = { empurrao: 9, ate: 290 / 3.6, dura: 3, enche: 10 };
 export const CHAOS = {
   asfalto: { aderencia: 1, segura: 0 },
   zebra: { aderencia: 0.96, segura: 0 },
+  calcada: { aderencia: 0.9, segura: 0.02 },
   grama: { aderencia: 0.52, segura: 0.16 },
 };

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
     <meta name="robots" content="noindex">
     <meta name="theme-color" content="#120d0a">
-    <title>Pista de teste</title>
+    <title>Avenida das Américas</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%230b7a3b%27/%3E%3Cpath d=%27M4 20l3-7h18l3 7v5H4z%27 fill=%27%23ffffff%27/%3E%3Cpath d=%27M14 13h4v12h-4z%27 fill=%27%23ffc400%27/%3E%3C/svg%3E">
     <link rel="stylesheet" href="./css/base.css">
     <link rel="stylesheet" href="./css/painel.css">
@@ -24,6 +24,7 @@
         <div><dt>Melhor</dt><dd class="tempos-melhor">-:--,--</dd></div>
         <div><dt>Última</dt><dd class="tempos-ultima">-:--,--</dd></div>
       </dl>
+      <p class="adiante"></p>
       <svg class="mapa" aria-hidden="true">
         <path class="mapa-pista mapa-beira" />
         <path class="mapa-pista" />
@@ -56,7 +57,8 @@
     </div>
 
     <main class="menu">
-      <h1 class="menu-titulo">Pista de teste</h1>
+      <h1 class="menu-titulo">Avenida das Américas</h1>
+      <div class="largadas" role="group" aria-label="De onde sair" hidden></div>
       <div class="menu-botoes">
         <button class="botao botao-principal" type="button" data-acao="correr">Dirigir</button>
       </div>
@@ -67,6 +69,7 @@
         <div><dt>C</dt><dd>troca a câmera</dd></div>
         <div><dt>Controle</dt><dd>gatilhos, A turbo, B freio de mão</dd></div>
       </dl>
+      <p class="menu-credito"></p>
     </main>
 
     <section class="pausa" aria-label="Jogo parado">
@@ -80,7 +83,7 @@
     </section>
 
     <div class="carregando" role="status">
-      <p>Preparando a pista</p>
+      <p>Montando a avenida</p>
       <progress class="carregando-barra" max="1" value="0"></progress>
     </div>
 

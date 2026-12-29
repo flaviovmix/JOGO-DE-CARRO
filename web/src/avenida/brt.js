@@ -1,0 +1,87 @@
+import { CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three';
+import { criarCaixa, criarVareta } from '../carro/formas.js';
+import { juntar } from '../carro/roda.js';
+import { escreverQueCaiba, pintar } from './placas.js';
+
+const PISO = 0.95; //          m: a altura da porta do ônibus
+const LARGURA = 4.4;
+const TETO = 3.75;
+const ENTRE_MASTROS = 14;
+
+/** As estações do BRT no canteiro central, com o teto pendurado em cabos, nos lugares e nos nomes do mapa. */
+export function criarEstacoes({ avenida }, corte) {
+  const materiais = {
+    concreto: new MeshStandardMaterial({ color: 0x9a958b, roughness: 0.9 }),
+    metal: new MeshStandardMaterial({ color: 0xc3c8cb, roughness: 0.42, metalness: 0.55 }),
+    escuro: new MeshStandardMaterial({ color: 0x33383c, roughness: 0.55, metalness: 0.3, side: DoubleSide }),
+    vidro: new MeshStandardMaterial({ color: 0x1c2b2e, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.55, side: DoubleSide }),
+    luz: new MeshStandardMaterial({ color: 0xffffff, emissive: 0xeaf4ff, emissiveIntensity: 0.25 }),
+  };
+
+  function montar({ de, ate, origem }) {
+    return avenida.estacoes.filter((estacao) => estacao.de >= de && estacao.de < ate).map((estacao) => erguer(estacao, origem));
+  }
+
+  function erguer({ nome, de, ate, centro }, origem) {
+    const [comeco, fim] = [de * avenida.passo, ate * avenida.passo];
+    const comprimento = Math.min(170, fim - comeco);
+    const { x, z, rumo } = corte.regua.posicionar((comeco + fim) / 2, centro);
+    const naTira = corte.acharTira((comeco + fim) / 2, centro);
+    const chao = corte.regua.amostrar((comeco + fim) / 2).y + (naTira?.altura ?? 0);
+    const estacao = new Group();
+    estacao.position.set(x - origem.x, chao - origem.y, z - origem.z);
+    estacao.rotation.y = -rumo;
+    estacao.add(...montarPecas(comprimento).map(([nomeDoMaterial, geometria]) => {
+      const malha = new Mesh(geometria, materiais[nomeDoMaterial]);
+      malha.castShadow = nomeDoMaterial !== 'vidro';
+      malha.receiveShadow = true;
+      return malha;
+    }), ...porLetreiros(nome, comprimento));
+    estacao.userData.isEstacao = true;
+    return estacao;
+  }
+
+  return { montar, materiais };
+}
+
+function montarPecas(comprimento) {
+  const meio = comprimento / 2;
+  const quantos = Math.max(2, Math.round(comprimento / ENTRE_MASTROS));
+  const mastros = Array.from({ length: quantos }, (_, i) => -meio + (comprimento * (i + 0.5)) / quantos);
+  const parede = LARGURA / 2 - 0.15;
+  return [
+    ['concreto', juntar([criarCaixa(LARGURA, PISO, comprimento, [0, PISO / 2, 0]), criarCaixa(1.9, PISO * 0.7, 7, [0, PISO * 0.35, meio + 3.4], { x: 0.12 })])],
+    ['escuro', juntar([
+      criarCaixa(LARGURA + 1.7, 0.16, comprimento + 3, [0, PISO + TETO, 0]),
+      ...[-1, 1].map((lado) => criarCaixa(0.12, 0.42, comprimento + 3, [lado * (LARGURA / 2 + 0.85), PISO + TETO + 0.05, 0])),
+      ...[-1, 1].flatMap((lado) => [0.5, 0.78, 2.72, 2.95, 3.18].map((altura) => criarCaixa(0.06, 0.09, comprimento, [lado * parede, PISO + altura, 0]))),
+    ])],
+    ['metal', juntar([
+      ...mastros.flatMap((z) => [
+        ...[-1, 1].map((lado) => criarCaixa(0.13, TETO, 0.13, [lado * parede, PISO + TETO / 2, z])),
+        new CylinderGeometry(0.08, 0.11, 4.6, 8).translate(0, PISO + TETO + 2.3, z),
+        ...[-1, 1].flatMap((lado) => [-1, 1].map((ponta) => criarVareta([0, PISO + TETO + 4.5, z], [lado * (LARGURA / 2 + 0.7), PISO + TETO + 0.2, z + ponta * (ENTRE_MASTROS * 0.42)], 0.022, 5))),
+      ]),
+    ])],
+    ['vidro', juntar([-1, 1].map((lado) => criarCaixa(0.04, 1.8, comprimento * 0.96, [lado * parede, PISO + 1.75, 0])))],
+    ['luz', juntar(mastros.map((z) => criarCaixa(0.25, 0.05, 3.4, [0, PISO + TETO - 0.14, z])))],
+  ];
+}
+
+function porLetreiros(nome, comprimento) {
+  const material = new MeshStandardMaterial({
+    roughness: 0.5, side: DoubleSide,
+    map: pintar(900, 130, (pincel, l, a) => {
+      pincel.fillStyle = '#1257b8';
+      pincel.fillRect(0, 0, l, a);
+      pincel.fillStyle = '#f4f4f0';
+      escreverQueCaiba(pincel, `BRT  ${nome}`, l / 2, a / 2 + 4, l - 60, 86, 'center');
+    }),
+  });
+  return [-1, 1].map((ponta) => {
+    const letreiro = new Mesh(new PlaneGeometry(4.6, 0.66), material);
+    letreiro.position.set(0, PISO + TETO + 0.55, ponta * (comprimento / 2 + 1.55));
+    letreiro.rotation.y = ponta < 0 ? Math.PI : 0;
+    return letreiro;
+  });
+}

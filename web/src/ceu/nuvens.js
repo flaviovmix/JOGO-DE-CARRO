@@ -52,7 +52,7 @@ const float TOPO = 2.6;
 float quantaNuvem(vec3 p, int camadas) {
   float altura = (p.y - BASE) / (TOPO - BASE);
   if (altura < 0.0 || altura > 1.0) return 0.0;
-  float forma = smoothstep(0.0, 0.16, altura) * smoothstep(1.0, 0.45, altura);
+  float forma = smoothstep(0.0, 0.16, altura) * (1.0 - smoothstep(0.45, 1.0, altura));
   float corpo = ruidoEmCamadas(p * 0.62 + vec3(4.0, 0.0, 9.0), camadas);
   return clamp((corpo - (1.0 - uCobertura)) * 3.4, 0.0, 1.0) * forma;
 }
@@ -103,7 +103,7 @@ void main() {
     cor = mix(cor, cor * (1.0 - nuvens.a) + nuvens.rgb, neblina);
   }
   // Abaixo do horizonte: o chão visto de longe, pra luz ambiente que vem de baixo.
-  cor = mix(cor, horizonte * vec3(0.3, 0.34, 0.2), smoothstep(0.0, -0.06, direcao.y));
+  cor = mix(cor, horizonte * vec3(0.3, 0.34, 0.2), (1.0 - smoothstep(-0.06, 0.0, direcao.y)));
   gl_FragColor = vec4(cor, 1.0);
 }
 `;

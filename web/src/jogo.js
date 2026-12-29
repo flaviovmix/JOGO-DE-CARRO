@@ -1,7 +1,6 @@
 import { criarCorpoDoCarro } from './direcao/corpo-do-carro.js';
 import { avancarCarro, criarCarro } from './direcao/fisica-do-carro.js';
 import { criarPiloto } from './direcao/piloto.js';
-import { criarCronometro } from './volta/cronometro.js';
 import { criarRecorde } from './volta/recorde.js';
 
 const PASSO = 1 / 240;
@@ -9,10 +8,13 @@ const LONGE_DEMAIS = 330; //         m da pista: passou daqui, o carro volta soz
 const PARADO = { direcao: 0, acelera: 0, freia: 0, freioDeMao: 0, turbo: false };
 
 /** As regras do jogo, sem nada de desenho: o carro, o tempo da volta, o recorde e quem está dirigindo. */
-export function criarJogo({ pista, tracado, chao, obstaculos }) {
-  const piloto = criarPiloto(tracado, { aderencia: 1.6 });
-  const cronometro = criarCronometro(tracado, pista);
-  const recorde = criarRecorde(pista.id);
+export function criarJogo({ lugar, obstaculos }) {
+  const { tracado, chao, largadas, chegada = null } = lugar;
+  // Na avenida quem dirige sozinho vai devagar: é pra ver a cidade passar.
+  const piloto = criarPiloto(tracado, tracado.isFechado ? { aderencia: 1.6 } : { aderencia: 0.5, maxima: 27, chegada });
+  const cronometro = lugar.criarCronometro();
+  let largada = largadas[0];
+  let recorde = criarRecorde(`${lugar.id}:${largada.id}`);
   const corpo = criarCorpoDoCarro();
   const estado = { carro: null, molas: corpo.molas, tempo: 0, isAssistindo: true, sobra: 0 };
   recomecar();
@@ -23,9 +25,14 @@ export function criarJogo({ pista, tracado, chao, obstaculos }) {
     estado.sobra = 0;
   }
 
-  function recomecar({ isAssistindo = estado.isAssistindo } = {}) {
+  /** `largadaPedida` é o id de uma das largadas do lugar; cada uma tem o próprio recorde. */
+  function recomecar({ isAssistindo = estado.isAssistindo, largadaPedida = largada.id } = {}) {
     estado.isAssistindo = isAssistindo;
-    nascer(pista.largadaEm);
+    if (largadaPedida !== largada.id) {
+      largada = largadas.find(({ id }) => id === largadaPedida) ?? largada;
+      recorde = criarRecorde(`${lugar.id}:${largada.id}`);
+    }
+    nascer(largada.s);
     cronometro.zerar();
     recorde.comecar();
   }
@@ -46,7 +53,7 @@ export function criarJogo({ pista, tracado, chao, obstaculos }) {
     while (estado.sobra >= PASSO) {
       const { carro } = estado;
       carro.pancada = 0;
-      avancarCarro(carro, estado.isAssistindo ? piloto.dirigir(carro) : comandos ?? PARADO, chao, PASSO);
+      avancarCarro(carro, escolherComandos(carro, comandos), chao, PASSO);
       carro.pancada = Math.max(carro.pancada, obstaculos.bater(carro));
       aviso = cronometrar(carro) ?? aviso;
       pancadas.push(carro.pancada);
@@ -58,10 +65,17 @@ export function criarJogo({ pista, tracado, chao, obstaculos }) {
     return aviso;
   }
 
+  /** Depois da chegada ninguém mais manda: o carro freia sozinho até parar. */
+  function escolherComandos(carro, comandos) {
+    if (cronometro.estado.isNoFim) return { ...PARADO, freia: carro.velocidade > 1 ? 1 : 0, freioDeMao: carro.velocidade > 1 ? 0 : 1 };
+    return estado.isAssistindo ? piloto.dirigir(carro) : comandos ?? PARADO;
+  }
+
   function cronometrar(carro) {
     if (estado.isAssistindo) return null;
     const evento = cronometro.avancar(carro.lugar, PASSO);
     if (evento?.evento === 'fechou') evento.isRecorde = recorde.fechar(evento.tempo);
+    if (evento?.evento === 'chegou') evento.isRecorde = evento.isValida && recorde.fechar(evento.tempo);
     if (evento) recorde.comecar();
     if (cronometro.estado.isValendo && !cronometro.estado.isCortada) recorde.anotar(carro, cronometro.estado.tempo);
     return evento;
@@ -72,5 +86,5 @@ export function criarJogo({ pista, tracado, chao, obstaculos }) {
     return isValendo && !estado.isAssistindo ? recorde.lerFantasma(tempo) : null;
   }
 
-  return { estado, volta: cronometro.estado, avancar, recomecar, voltarPraPista, lerFantasma, lerMelhor: recorde.lerMelhor, nascer, piloto };
+  return { estado, volta: cronometro.estado, avancar, recomecar, voltarPraPista, lerFantasma, lerMelhor: () => recorde.lerMelhor(), lerLargada: () => largada, nascer, piloto };
 }

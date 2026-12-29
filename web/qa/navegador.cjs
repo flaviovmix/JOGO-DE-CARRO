@@ -2,7 +2,7 @@
 const path = require('node:path');
 
 const PLAYWRIGHT = process.env.PLAYWRIGHT_PATH ?? path.join(process.env.LOCALAPPDATA ?? '', 'notebooklm-lab', 'node_modules', 'playwright');
-const ENDERECO = process.env.ENDERECO ?? 'http://localhost:8814/';
+const ENDERECO = process.env.ENDERECO ?? 'http://localhost:8815/';
 const TELAS = {
   deitada: { viewport: { width: 1280, height: 720 } },
   cheia: { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1.25 },

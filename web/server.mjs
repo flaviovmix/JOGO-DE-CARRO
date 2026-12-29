@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const port = Number(process.env.PORT || 8814);
+const port = Number(process.env.PORT || 8815);
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.woff2': 'font/woff2', '.webp': 'image/webp' };
 // `node server.mjs --rede` atende também o celular no mesmo Wi-Fi. Só entra endereço de rede de casa:
 // quem vier pelo Tailscale (100.x) ou pela internet é recusado.

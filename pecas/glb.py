@@ -12,6 +12,15 @@ FLOAT, INTEIRO_DE_32 = 5126, 5125
 PONTAS_DA_LISTA, PONTAS_DOS_INDICES = 34962, 34963
 
 
+def cantos_sem_repetir(cantos):
+    """Os cantos de triangulo iguais (mesmo ponto, normal e textura) viram um ponto so, e os triangulos apontam
+    pra ele. Ate 25/11/2026 cada canto ia como ponto proprio e a avenida passou de 170 MB."""
+    numeros = np.ascontiguousarray(cantos, dtype=np.float32)
+    chave = numeros.view(np.dtype((np.void, numeros.itemsize * numeros.shape[1]))).ravel()
+    _, primeiro, indices = np.unique(chave, return_index=True, return_inverse=True)
+    return numeros[primeiro], indices.ravel()
+
+
 class Gravador:
     """Junta os numeros de todas as malhas num bloco so e anota onde cada lista comeca."""
 
@@ -38,12 +47,13 @@ class Gravador:
         return self.numero_do_material[nome]
 
     def pedaco(self, parte):
-        """Uma parte (um material so) como pedaco de malha: cada canto de triangulo vai como um ponto proprio."""
+        """Uma parte (um material so) como pedaco de malha, com os cantos iguais juntados num ponto so."""
+        pontos, indices = cantos_sem_repetir(parte.cantos)
         return {"material": self.material(parte.material),
-                "attributes": {"POSITION": self.guarda_a_lista(parte.pontos, FLOAT, "VEC3", PONTAS_DA_LISTA, com_limites=True),
-                               "NORMAL": self.guarda_a_lista(parte.normais, FLOAT, "VEC3", PONTAS_DA_LISTA),
-                               "TEXCOORD_0": self.guarda_a_lista(parte.na_textura, FLOAT, "VEC2", PONTAS_DA_LISTA)},
-                "indices": self.guarda_a_lista(np.arange(len(parte.cantos)), INTEIRO_DE_32, "SCALAR", PONTAS_DOS_INDICES)}
+                "attributes": {"POSITION": self.guarda_a_lista(pontos[:, 0:3], FLOAT, "VEC3", PONTAS_DA_LISTA, com_limites=True),
+                               "NORMAL": self.guarda_a_lista(pontos[:, 3:6], FLOAT, "VEC3", PONTAS_DA_LISTA),
+                               "TEXCOORD_0": self.guarda_a_lista(pontos[:, 6:8], FLOAT, "VEC2", PONTAS_DA_LISTA)},
+                "indices": self.guarda_a_lista(indices, INTEIRO_DE_32, "SCALAR", PONTAS_DOS_INDICES)}
 
     def poe_a_malha(self, nome, partes):
         self.texto["meshes"].append({"name": nome, "primitives": [self.pedaco(parte) for parte in partes]})

@@ -19,8 +19,9 @@ const VISTAS = [
 ];
 
 /** Câmera de perseguição: atrás do carro, com atraso na curva, abrindo e tremendo com a velocidade. */
-export function criarCamera() {
-  const camera = new PerspectiveCamera(50, 1, 0.25, 3600);
+/** Na avenida a câmera enxerga até a serra; pra isso o plano de perto fica um pouco mais longe. */
+export function criarCamera({ longe = 3600 } = {}) {
+  const camera = new PerspectiveCamera(50, 1, longe > 5000 ? 0.5 : 0.25, longe);
   const mundoPraCarro = new Matrix4();
   const mira = new Vector3();
   let vista = 0;
@@ -55,9 +56,9 @@ export function criarCamera() {
   function passear(carro, chassi, tempo) {
     const angulo = carro.rumo - 0.68 + Math.sin(tempo * 0.13) * 0.45;
     const isEmPe = camera.aspect < 1;
-    const longe = isEmPe ? 13 : 5.4;
+    const recuo = isEmPe ? 13 : 5.4;
     const { x, z } = chassi.position;
-    camera.position.set(x + Math.sin(angulo) * longe, carro.y + 1.05 + Math.sin(tempo * 0.21) * 0.35, z - Math.cos(angulo) * longe);
+    camera.position.set(x + Math.sin(angulo) * recuo, carro.y + 1.05 + Math.sin(tempo * 0.21) * 0.35, z - Math.cos(angulo) * recuo);
     // Mirar ao lado do carro joga ele pro outro lado da tela.
     const deLado = isEmPe ? 0 : 1.3;
     mira.set(x + Math.cos(angulo) * deLado, carro.y + (isEmPe ? -0.9 : 0.42), z + Math.sin(angulo) * deLado);

@@ -91,3 +91,30 @@ body:not([data-tela="pausa"]) .pausa {
     padding: 0 var(--margem);
   }
 }
+
+/* De onde sair: um botão por lugar, o escolhido em amarelo. */
+.largadas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.largada {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: var(--vidro);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.largada[aria-pressed="true"] {
+  border-color: var(--destaque);
+  color: var(--destaque);
+}
+
+.menu-credito {
+  font-size: 13px;
+  opacity: 0.75;
+}

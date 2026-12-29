@@ -1,40 +1,38 @@
 import { NoToneMapping, PCFShadowMap, WebGLRenderer } from 'three';
-import { FIM_DE_TARDE } from './ceu/climas.js';
 import { criarCamera } from './direcao/camera.js';
 import { criarControles } from './direcao/controles.js';
 import { criarQuadro } from './imagem/quadro.js';
 import { criarJogo } from './jogo.js';
+import { escolherLugar } from './lugares.js';
 import { criarMundo } from './mundo.js';
-import { criarChao } from './pista/chao.js';
-import { criarRelevo } from './pista/relevo.js';
-import { criarTracado } from './pista/tracado.js';
-import { PISTA_DE_TESTE } from './pistas/pista-de-teste.js';
 import { criarVigiaDoRitmo, escolherPerfil } from './qualidade.js';
 import { criarSom } from './som/som.js';
+import { criarMenu } from './tela/menu.js';
 import { criarPainel } from './tela/painel.js';
 
 const PASSO_MAXIMO = 0.05;
+const ENXERGA_ATE = 26000; //   m: da Barra se vê a Pedra Branca e a Tijuca
 
+const barra = document.querySelector('.carregando-barra');
+const respirar = () => new Promise((pronto) => { setTimeout(pronto, 0); });
 const perfil = escolherPerfil();
-const clima = FIM_DE_TARDE;
-const pista = PISTA_DE_TESTE;
 await document.fonts.load('900 40px Nunito');
+const lugar = await escolherLugar((parte) => { barra.value = parte * 0.15; });
+const { clima } = lugar;
 const renderer = criarRenderer();
-const tracado = criarTracado(pista);
-const relevo = criarRelevo(pista, tracado);
-const chao = criarChao(pista, tracado, relevo);
 const som = criarSom();
-const mundo = criarMundo(renderer, { pista, tracado, relevo, clima, perfil, som });
-const perseguicao = criarCamera();
-const jogo = criarJogo({ pista, tracado, chao, obstaculos: mundo.obstaculos });
+const mundo = criarMundo(renderer, { lugar, clima, perfil, som });
+const perseguicao = criarCamera(lugar.tracado.isFechado ? {} : { longe: ENXERGA_ATE });
 const quadro = criarQuadro(renderer, mundo.cena, perseguicao.camera, { clima, ...perfil });
-const painel = criarPainel(document, tracado);
 const ritmo = criarVigiaDoRitmo(perfil, ajustarTamanho);
+const painel = criarPainel(document, lugar);
+const obstaculos = { bater: () => 0 };
+const jogo = criarJogo({ lugar, obstaculos });
 const acoes = {
   correr: () => mudarDeTela('correndo'),
   pausar: () => mudarDeTela(document.body.dataset.tela === 'correndo' ? 'pausa' : 'correndo'),
-  recomecar: () => { recomecar(false); mudarDeTela('correndo'); },
-  sair: () => { recomecar(true); mudarDeTela('menu'); },
+  recomecar: () => { recomecar({ isAssistindo: false }); mudarDeTela('correndo'); },
+  sair: () => { recomecar({ isAssistindo: true }); mudarDeTela('menu'); },
   voltar: () => { jogo.voltarPraPista(); perseguicao.soltar(); },
   camera: () => perseguicao.trocarVista(),
   som: () => {
@@ -43,7 +41,10 @@ const acoes = {
   },
 };
 const controles = criarControles(document.querySelectorAll('[data-comando]'), { aoAcionar: (acao) => acionar(acao) });
+criarMenu(document, lugar, { aoEscolherLargada: (largadaPedida) => mudarDeLugar(largadaPedida) });
 let ultimoInstante = 0;
+let isMudandoDeLugar = false;
+let isSemCarro = false; // só as fotos de prova escondem o carro
 
 ligarBotoes();
 addEventListener('resize', ajustarTamanho);
@@ -71,22 +72,31 @@ function ajustarTamanho() {
   perseguicao.camera.aspect = largura / altura;
 }
 
-/** Pinta o céu e desenha um quadro, pra nada engasgar depois. */
+/** Pinta o céu, monta o cenário em volta da largada e desenha um quadro com tudo, pra nada engasgar depois. */
 async function carregar() {
-  const barra = document.querySelector('.carregando-barra');
-  const respirar = () => new Promise((pronto) => { setTimeout(pronto, 0); });
-  await mundo.ceu.pintar((andamento) => { barra.value = andamento * 0.8; }, respirar);
+  await mundo.ceu.pintar((parte) => { barra.value = 0.15 + parte * 0.35; }, respirar);
+  await mundo.cenario.montar(jogo.estado.carro.lugar.s, (parte) => { barra.value = 0.5 + parte * 0.45; }, respirar);
+  Object.assign(obstaculos, mundo.cenario.lerObstaculos());
   avancar(0);
   mundo.aquecer(() => desenhar(0));
   barra.value = 1;
   await respirar();
 }
 
+/** Outra largada: monta o pedaço novo da avenida com o carro parado lá. */
+async function mudarDeLugar(largadaPedida) {
+  if (isMudandoDeLugar) return;
+  isMudandoDeLugar = true;
+  recomecar({ isAssistindo: true, largadaPedida });
+  await mundo.cenario.montar(jogo.estado.carro.lugar.s, () => {}, respirar);
+  isMudandoDeLugar = false;
+}
+
 function girar(instante) {
   const dt = Math.max(0, Math.min(PASSO_MAXIMO, (instante - ultimoInstante) / 1000));
   ultimoInstante = instante;
   ritmo.medir(dt);
-  const isParado = document.body.dataset.tela === 'pausa';
+  const isParado = document.body.dataset.tela === 'pausa' || isMudandoDeLugar;
   avancar(isParado ? 0 : dt);
   desenhar(isParado ? 0 : dt);
 }
@@ -100,25 +110,25 @@ function avancar(dt) {
   mundo.animar(estado, jogo.lerFantasma(), dt);
   if (document.body.dataset.tela === 'menu') perseguicao.passear(estado.carro, mundo.carro.chassi, estado.tempo);
   else perseguicao.acompanhar(estado.carro, mundo.carro.chassi, estado.tempo, dt);
-  mundo.acompanharCamera(perseguicao.camera, estado.tempo);
+  mundo.cenario.acompanhar(estado, perseguicao.camera, dt);
   painel.mostrar(estado.carro, jogo.volta, jogo.lerMelhor());
 }
 
 function desenhar(dt) {
   const { carro, tempo } = jogo.estado;
-  mundo.carro.chassi.visible = document.body.dataset.tela === 'menu' || !perseguicao.isPresa();
+  mundo.carro.chassi.visible = !isSemCarro && (document.body.dataset.tela === 'menu' || !perseguicao.isPresa());
   quadro.desenhar({ tempo, dt, vento: carro.turbo.forca, mundoPraCarro: perseguicao.mundoPraCarro });
 }
 
-function recomecar(isAssistindo) {
-  jogo.recomecar({ isAssistindo });
+function recomecar(jeito) {
+  jogo.recomecar(jeito);
   mundo.limpar();
   perseguicao.soltar();
   controles.soltarTudo();
 }
 
 function mudarDeTela(tela) {
-  if (tela === 'correndo' && jogo.estado.isAssistindo) recomecar(false);
+  if (tela === 'correndo' && jogo.estado.isAssistindo) recomecar({ isAssistindo: false });
   document.body.dataset.tela = tela;
   if (tela === 'correndo') som.acordar();
   else som.pausar();
@@ -146,4 +156,4 @@ function ligarBotoes() {
 }
 
 // Porta de prova: a conferência em qa/ anda o jogo sem esperar o relógio.
-globalThis.provaDoJogo = { jogo, som, mundo, tracado, ritmo, perseguicao, avancar, desenhar, girar, renderer };
+globalThis.provaDoJogo = { jogo, som, lugar, mundo, tracado: lugar.tracado, ritmo, perseguicao, avancar, desenhar, girar, renderer, mudarDeLugar, esconderCarro: () => { isSemCarro = true; } };

@@ -10,7 +10,7 @@ export function criarQuadro(renderer, cena, camera, { clima, amostras, temDesfoq
   const alvos = criarAlvos(amostras);
   const desfoque = criarDesfoque();
   const brilho = criarBrilho();
-  const revelacao = criarRevelacao(clima.exposicao);
+  const revelacao = criarRevelacao(clima);
   const matrizes = { telaPraMundo: new Matrix4(), mundoPraTela: new Matrix4(), quadroAnterior: new Matrix4() };
   const sol = new Vector3();
   let tamanho = { largura: 4, altura: 4 };

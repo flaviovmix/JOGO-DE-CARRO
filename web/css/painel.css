@@ -168,3 +168,27 @@ body:not([data-tela="correndo"], [data-tela="pausa"]) :is(.tempos, .instrumentos
     font-size: 14px;
   }
 }
+
+.adiante {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* A avenida é comprida e quase reta: o traço tem a mesma grossura na tela em qualquer escala. */
+.mapa-comprido {
+  width: clamp(190px, 24vw, 330px);
+}
+
+.mapa-comprido .mapa-pista {
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+
+.mapa-comprido .mapa-beira {
+  stroke-width: 7px;
+}
+
+.mapa-comprido .mapa-carro {
+  stroke-width: 60;
+}

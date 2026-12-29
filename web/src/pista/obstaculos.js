@@ -3,13 +3,10 @@ const DOS_DOIS_LADOS = 1.05; //     o carro são dois círculos: um na frente e 
 const CASA = 20;
 const DEVOLVE = 0.25; //            quanto da pancada volta
 
-/** Troncos (círculos) e arquibancadas (caixas) que o carro não atravessa. */
-export function criarObstaculos(troncos, caixas) {
-  const casas = new Map();
-  troncos.forEach((tronco) => {
-    const chave = nomearCasa(tronco.x, tronco.z);
-    casas.set(chave, [...(casas.get(chave) ?? []), tronco]);
-  });
+/** Troncos (círculos), arquibancadas (caixas) e paredes de prédio (riscos no chão) que o carro não atravessa. */
+export function criarObstaculos({ troncos = [], caixas = [], paredes = [] }) {
+  const casas = repartir(troncos, (tronco) => [nomearCasa(tronco.x, tronco.z)]);
+  const casasDasParedes = repartir(paredes, passarPelasCasas);
 
   /** Empurra o carro pra fora e devolve a força da pancada, de 0 a 1. */
   function bater(carro) {
@@ -17,13 +14,39 @@ export function criarObstaculos(troncos, caixas) {
     [DOS_DOIS_LADOS, -DOS_DOIS_LADOS].forEach((adiante) => {
       const x = carro.x + Math.sin(carro.rumo) * adiante;
       const z = carro.z - Math.cos(carro.rumo) * adiante;
-      const saida = sairDoTronco(casas, x, z) ?? sairDaCaixa(caixas, x, z);
+      const saida = sairDoTronco(casas, x, z) ?? sairDaCaixa(caixas, x, z) ?? sairDaParede(casasDasParedes, x, z);
       if (saida) pancada = Math.max(pancada, empurrar(carro, saida, adiante));
     });
     return pancada;
   }
 
   return { bater };
+}
+
+/** Guarda cada coisa nas casas de 20 m em que ela toca: a busca só olha em volta do carro. */
+function repartir(coisas, acharCasas) {
+  const casas = new Map();
+  coisas.forEach((coisa) => acharCasas(coisa).forEach((chave) => {
+    if (!casas.has(chave)) casas.set(chave, []);
+    casas.get(chave).push(coisa);
+  }));
+  return casas;
+}
+
+function passarPelasCasas({ ax, az, bx, bz }) {
+  const partes = Math.ceil(Math.hypot(bx - ax, bz - az) / (CASA / 2)) + 1;
+  return [...new Set(Array.from({ length: partes + 1 }, (_, i) => nomearCasa(ax + ((bx - ax) * i) / partes, az + ((bz - az) * i) / partes)))];
+}
+
+function sairDaParede(casas, x, z) {
+  for (const { ax, az, bx, bz } of casas.get(nomearCasa(x, z)) ?? []) {
+    const [dx, dz] = [bx - ax, bz - az];
+    const f = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    const [px, pz] = [x - ax - dx * f, z - az - dz * f];
+    const longe = Math.hypot(px, pz);
+    if (longe < RAIO_DO_CARRO && longe > 0.001) return { x: px / longe, z: pz / longe, invade: RAIO_DO_CARRO - longe };
+  }
+  return null;
 }
 
 function nomearCasa(x, z) {

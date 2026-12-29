@@ -2,10 +2,11 @@ import { Vector3 } from 'three';
 import { criarPasse } from './passe.js';
 
 /** Último passe: os raios do sol, o brilho, os riscos de vento do turbo e a passagem do HDR pra cor de tela. */
-export function criarRevelacao(exposicao) {
+export function criarRevelacao({ exposicao, tom, corDoSol }) {
   const passe = criarPasse(FRAGMENTO, {
     uCena: { value: null }, uBrilho: { value: null }, uProfundidade: { value: null },
     uSolNaTela: { value: new Vector3() }, uExposicao: { value: exposicao },
+    uTomDaSombra: { value: new Vector3(...tom.sombra) }, uTomDaLuz: { value: new Vector3(...tom.luz) }, uCorDosRaios: { value: corDoSol },
     uProporcao: { value: 1 }, uTempo: { value: 0 }, uVento: { value: 0 },
   });
 
@@ -24,6 +25,9 @@ uniform sampler2D uBrilho;
 uniform sampler2D uProfundidade;
 uniform vec3 uSolNaTela;
 uniform float uExposicao;
+uniform vec3 uTomDaSombra;
+uniform vec3 uTomDaLuz;
+uniform vec3 uCorDosRaios;
 uniform float uProporcao;
 uniform float uTempo;
 uniform float uVento;
@@ -47,7 +51,7 @@ float medirRaios(vec2 uv) {
     if (onde.x < 0.0 || onde.x > 1.0 || onde.y < 0.0 || onde.y > 1.0) { aberto += 0.5; continue; }
     aberto += step(0.99995, texture2D(uProfundidade, onde).r);
   }
-  float naBeira = smoothstep(1.5, 0.2, length((uSolNaTela.xy - 0.5) * 2.0) * 0.6);
+  float naBeira = (1.0 - smoothstep(0.2, 1.5, length((uSolNaTela.xy - 0.5) * 2.0) * 0.6));
   return aberto / 14.0 * exp(-longe * 2.1) * naBeira;
 }
 
@@ -83,13 +87,13 @@ void main() {
   vec2 separa = doMeio * dot(doMeio, doMeio) * 0.016 * uVento;
   vec3 cor = vec3(texture2D(uCena, vUv - separa).r, texture2D(uCena, vUv).g, texture2D(uCena, vUv + separa).b);
   cor += texture2D(uBrilho, vUv).rgb * 0.075;
-  cor += vec3(1.0, 0.66, 0.36) * medirRaios(vUv) * 0.42;
+  cor += uCorDosRaios * medirRaios(vUv) * 0.42;
   cor += vec3(0.75, 0.86, 1.0) * riscarVento(vUv) * uVento * 0.75;
   cor *= 1.0 - dot(doMeio, doMeio) * (0.62 + 0.3 * uVento);
   vec3 naTela = emSrgb(passarProFilme(cor * uExposicao * 1.55));
-  // Sombra um pouco azul, luz um pouco dourada: a cor de fim de tarde de cinema.
+  // Cada clima puxa a sombra pra uma cor e a luz pra outra: no fim de tarde, azul e dourado.
   float claro = dot(naTela, vec3(0.299, 0.587, 0.114));
-  naTela = mix(naTela, naTela * mix(vec3(0.93, 0.98, 1.09), vec3(1.05, 1.0, 0.93), smoothstep(0.08, 0.75, claro)), 0.8);
+  naTela = mix(naTela, naTela * mix(uTomDaSombra, uTomDaLuz, smoothstep(0.08, 0.75, claro)), 0.8);
   naTela += (sortear(gl_FragCoord.xy + fract(uTempo) * 91.0) - 0.5) * 0.014;
   gl_FragColor = vec4(naTela, 1.0);
 }

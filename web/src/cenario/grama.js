@@ -1,4 +1,4 @@
-import { BufferAttribute, DataTexture, DataUtils, DoubleSide, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, Mesh, RGFormat, ShaderMaterial, UniformsLib, Vector2, Vector4 } from 'three';
+import { BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, UniformsLib, Vector2 } from 'three';
 import { LER_SOMBRA_LARGA } from '../ceu/material-com-sol.js';
 import { COR_DO_GRAMADO } from './terreno.js';
 
@@ -7,14 +7,12 @@ const FIOS_POR_TUFO = 5;
 /**
  * Fios de grama de verdade em volta da câmera. O tapete é um quadrado que anda junto com ela: tufo que
  * sai por um lado entra pelo outro. A placa de vídeo põe cada um na altura do chão e some com os do asfalto.
+ * `chao` são os uniformes da imagem que diz a altura e onde é gramado; `alturas`, o fio aparado e o fio solto, em m.
  */
-export function criarGrama({ relevo, pista, clima, sombraLarga, grao, medirDistanciaAteAArea }, { fiosDeGrama, alcanceDaGrama }) {
-  const { grade } = relevo;
-  const [largura, fundo] = [grade.colunas * grade.passo, grade.linhas * grade.passo];
+export function criarGrama({ clima, sombraLarga, grao, chao, alturas = [0.09, 0.24] }, { fiosDeGrama, alcanceDaGrama }) {
   const uniformes = {
-    ...UniformsLib.fog, ...sombraLarga.uniformes,
-    uChao: { value: guardarChao(grade, pista, medirDistanciaAteAArea) },
-    uCaixaDoChao: { value: new Vector4(grade.x0 - grade.passo / 2, grade.z0 - grade.passo / 2, 1 / largura, 1 / fundo) },
+    ...UniformsLib.fog, ...sombraLarga.uniformes, ...chao,
+    uAlturas: { value: new Vector2(...alturas) },
     uRelevo: { value: grao },
     uCentro: { value: new Vector2() }, uLado: { value: alcanceDaGrama }, uTempo: { value: 0 },
     uSol: { value: clima.direcaoDoSol }, uCorDoSol: { value: clima.corDoSol.clone().multiplyScalar(clima.luzDoSol) },
@@ -32,25 +30,6 @@ export function criarGrama({ relevo, pista, clima, sombraLarga, grao, medirDista
   }
 
   return { malha, acompanhar };
-}
-
-/** Uma imagem com o chão: no vermelho a altura, no verde a distância até o asfalto mais perto. */
-function guardarChao(grade, pista, medirDistanciaAteAArea) {
-  const dados = new Uint16Array(grade.colunas * grade.linhas * 2);
-  for (let coluna = 0; coluna < grade.colunas; coluna += 1) {
-    for (let linha = 0; linha < grade.linhas; linha += 1) {
-      const daPista = grade.distancias[coluna * grade.linhas + linha] - pista.meiaLargura - pista.larguraDaZebra;
-      const daArea = medirDistanciaAteAArea(pista.area, grade.x0 + coluna * grade.passo, grade.z0 + linha * grade.passo);
-      const i = (linha * grade.colunas + coluna) * 2;
-      dados[i] = DataUtils.toHalfFloat(grade.alturas[coluna * grade.linhas + linha]);
-      dados[i + 1] = DataUtils.toHalfFloat(Math.max(-9, Math.min(60, daPista, daArea - 0.6)));
-    }
-  }
-  const imagem = new DataTexture(dados, grade.colunas, grade.linhas, RGFormat, HalfFloatType);
-  imagem.minFilter = LinearFilter;
-  imagem.magFilter = LinearFilter;
-  imagem.needsUpdate = true;
-  return imagem;
 }
 
 function criarTufos(quantos) {
@@ -84,6 +63,8 @@ attribute vec4 semente;
 uniform sampler2D uChao;
 uniform sampler2D uRelevo;
 uniform vec4 uCaixaDoChao;
+uniform float uBaseDoChao;
+uniform vec2 uAlturas;
 uniform vec2 uCentro;
 uniform float uLado;
 uniform float uTempo;
@@ -98,9 +79,10 @@ void main() {
   vec2 casa = semente.xy * uLado;
   vec2 pe = casa + uLado * floor((uCentro - casa) / uLado + 0.5);
   vec2 chao = texture2D(uChao, (pe - uCaixaDoChao.xy) * uCaixaDoChao.zw).rg;
+  chao.r += uBaseDoChao;
   float longeDoCentro = length(pe - uCentro) / uLado;
   float falha = texture2D(uRelevo, pe * 0.021).a;
-  float altura = mix(0.13, 0.42, smoothstep(2.0, 16.0, chao.g + (falha - 0.5) * 8.0)) * (0.6 + 0.8 * semente.z);
+  float altura = mix(uAlturas.x, uAlturas.y, smoothstep(2.0, 16.0, chao.g + (falha - 0.5) * 8.0)) * (0.6 + 0.8 * semente.z);
   float nasce = smoothstep(0.1, 1.3, chao.g + (semente.w - 0.5) * 1.4) * (1.0 - smoothstep(0.36, 0.5, longeDoCentro));
   altura *= nasce;
   if (nasce < 0.02) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCor = vec3(0.0); return; }

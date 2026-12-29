@@ -1,30 +1,41 @@
 const PONTOS_POR_SALTO = 8;
 const JANELA_DE_BUSCA = 12;
 
-/**
- * A pista vira uma régua: `s` são os metros andados e `d` os metros pro lado (direita positiva).
- * Eixos do three.js: a largada olha pra -z, a direita dela é +x e y é a altura.
- * Rumo 0 olha pra -z; virar pra direita aumenta o rumo.
- */
+/** O traçado de uma pista desenhada por trechos (a pista de teste): volta fechada, um ponto por metro. */
 export function criarTracado(pista) {
   const pontos = pista.trechos.reduce(andarUmTrecho, [{ x: 0, y: 0, z: 0, rumo: 0, raio: Infinity, lado: 0, s: 0 }]);
   const comprimento = pontos.pop().s; // o último ponto é a largada de novo
+  return criarRegua(pontos, comprimento, { isFechado: true });
+}
+
+/**
+ * A pista vira uma régua: `s` são os metros andados e `d` os metros pro lado (direita positiva).
+ * Eixos do three.js: rumo 0 olha pra -z, virar pra direita aumenta o rumo, y é a altura.
+ * Fechada, depois do último ponto vem o primeiro; aberta (a avenida), ela para nas pontas.
+ */
+export function criarRegua(pontos, comprimento, { isFechado }) {
   const total = pontos.length;
-  const passo = comprimento / total;
+  const passo = comprimento / (isFechado ? total : total - 1);
+  const ultimo = isFechado ? total - 1 : total - 2; // o último ponto de onde ainda se anda pra frente
 
   function normalizar(s) {
+    if (!isFechado) return Math.max(0, Math.min(comprimento, s));
     return ((s % comprimento) + comprimento) % comprimento;
+  }
+
+  function vizinho(indice) {
+    return isFechado ? (indice + total) % total : Math.max(0, Math.min(total - 1, indice));
   }
 
   function amostrar(s) {
     const andado = normalizar(s);
-    let i = Math.min(total - 1, Math.floor(andado / passo));
+    let i = Math.min(ultimo, Math.floor(andado / passo));
     while (i > 0 && pontos[i].s > andado) i -= 1;
-    while (i < total - 1 && pontos[i + 1].s <= andado) i += 1;
+    while (i < ultimo && pontos[i + 1].s <= andado) i += 1;
     const a = pontos[i];
-    const b = pontos[(i + 1) % total];
-    const fim = i === total - 1 ? comprimento : b.s;
-    const f = (andado - a.s) / (fim - a.s);
+    const b = pontos[vizinho(i + 1)];
+    const fim = isFechado && i === total - 1 ? comprimento : b.s;
+    const f = Math.min(1, (andado - a.s) / (fim - a.s));
     return {
       x: misturar(a.x, b.x, f),
       y: misturar(a.y, b.y, f),
@@ -44,22 +55,18 @@ export function criarTracado(pista) {
   function localizar(x, z, dica = null) {
     const indice = dica === null ? acharNaPistaToda(x, z) : acharPerto(x, z, dica, JANELA_DE_BUSCA);
     const { x: px, z: pz, s, rumo } = pontos[indice];
-    const adiante = (x - px) * Math.sin(rumo) - (z - pz) * Math.cos(rumo);
-    const noTrecho = amostrar(s + limitarAoPasso(adiante));
+    // Longe da pista e no miolo de uma curva, a projeção dispara: o ponto certo nunca passa de um passo do achado.
+    const adiante = Math.max(-passo, Math.min(passo, (x - px) * Math.sin(rumo) - (z - pz) * Math.cos(rumo)));
+    const noTrecho = amostrar(s + adiante);
     const ate = { x: x - noTrecho.x, z: z - noTrecho.z };
     return {
       indice,
-      s: normalizar(s + limitarAoPasso(adiante)),
+      s: normalizar(s + adiante),
       d: ate.x * Math.cos(noTrecho.rumo) + ate.z * Math.sin(noTrecho.rumo),
       distancia: Math.hypot(ate.x, ate.z),
       y: noTrecho.y,
       rumo: noTrecho.rumo,
     };
-  }
-
-  /** Longe da pista e no miolo de uma curva, a projeção dispara: o ponto certo nunca passa de um passo do achado. */
-  function limitarAoPasso(metros) {
-    return Math.max(-passo, Math.min(passo, metros));
   }
 
   function acharNaPistaToda(x, z) {
@@ -76,14 +83,14 @@ export function criarTracado(pista) {
     let melhor = centro;
     let menor = Infinity;
     for (let k = -alcance; k <= alcance; k += 1) {
-      const i = (centro + k + total) % total;
+      const i = vizinho(centro + k);
       const distancia = (pontos[i].x - x) ** 2 + (pontos[i].z - z) ** 2;
       if (distancia < menor) [menor, melhor] = [distancia, i];
     }
     return melhor;
   }
 
-  return { pontos, comprimento, passo, normalizar, amostrar, posicionar, localizar };
+  return { pontos, comprimento, passo, isFechado, normalizar, amostrar, posicionar, localizar };
 }
 
 /** Acrescenta os pontos de um trecho, de metro em metro. A altura sai e chega plana: a pista não quebra na emenda. */

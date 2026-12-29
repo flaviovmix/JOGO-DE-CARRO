@@ -45,7 +45,8 @@ uniform float uTemSombraLarga;
 float lerSombraLarga(vec3 lugar, float alturaDoChao) {
   vec2 noChao = lugar.xz - uSolDeitado * max(lugar.y - alturaDoChao, 0.0);
   vec2 uv = (noChao - uCaixaDaSombra.xy) * uCaixaDaSombra.zw;
-  return mix(1.0, texture2D(uSombraLarga, uv).r, uTemSombraLarga);
+  vec2 dentro = 1.0 - smoothstep(vec2(0.47), vec2(0.5), abs(uv - 0.5));
+  return mix(1.0, texture2D(uSombraLarga, uv).r, uTemSombraLarga * dentro.x * dentro.y);
 }
 `;
 

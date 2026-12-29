@@ -32,7 +32,7 @@ export function criarCorpoDoCarro() {
 function tremerNoChao({ chao, velocidade, isNoAr }, tempo) {
   if (isNoAr || chao === 'asfalto') return 0;
   const pressa = limitar(Math.abs(velocidade) / 25, 0, 1);
-  return chao === 'zebra' ? Math.sin(tempo * 160) * 0.012 * pressa : (Math.sin(tempo * 47) + Math.sin(tempo * 71)) * 0.011 * pressa;
+  return chao === 'zebra' || chao === 'calcada' ? Math.sin(tempo * 160) * 0.012 * pressa : (Math.sin(tempo * 47) + Math.sin(tempo * 71)) * 0.011 * pressa;
 }
 
 function criarMola() {

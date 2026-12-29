@@ -3,11 +3,13 @@ const PERFIS = {
     nome: 'alta', nitidezMaxima: 1.5, amostras: 4, temDesfoque: true,
     larguraDoPanorama: 2048, passosDaNuvem: 44, tamanhoDaSombra: 2048, sombraLarga: 4096,
     saltoDoTerreno: 1, arvores: 2600, fiosDeGrama: 26000, alcanceDaGrama: 78, torcedores: 2400, fumaca: 420, faiscas: 260,
+    densidadeDasPlantas: 1, carrosNoTransito: 90, avenida: { naFrente: 1500, atras: 480, prediosAte: 5200 },
   },
   leve: {
     nome: 'leve', nitidezMaxima: 1.25, amostras: 2, temDesfoque: false,
     larguraDoPanorama: 1024, passosDaNuvem: 26, tamanhoDaSombra: 1024, sombraLarga: 2048,
     saltoDoTerreno: 2, arvores: 1000, fiosDeGrama: 7000, alcanceDaGrama: 46, torcedores: 900, fumaca: 160, faiscas: 100,
+    densidadeDasPlantas: 0.55, carrosNoTransito: 36, avenida: { naFrente: 850, atras: 300, prediosAte: 2600 },
   },
 };
 const LENTO = 1 / 44;

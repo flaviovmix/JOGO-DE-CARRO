@@ -31,10 +31,10 @@ async function jogar(pagina) {
   conferir('W acelera', acelerou.kmh > 60, `${acelerou.kmh.toFixed(0)} km/h em 4 s`);
   const comTurbo = await segurar(['KeyW', 'ShiftLeft'], 1500);
   conferir('Shift é o turbo', comTurbo.carga < 0.65 && comTurbo.kmh > acelerou.kmh + 40, `${comTurbo.kmh.toFixed(0)} km/h, carga ${comTurbo.carga.toFixed(2)}`);
-  const virou = await segurar(['KeyW', 'ArrowLeft'], 700);
-  conferir('seta vira pra esquerda', virou.rumo < comTurbo.rumo - 0.1, `${((comTurbo.rumo - virou.rumo) * 57.3).toFixed(0)} graus`);
   const freou = await segurar(['KeyS'], 700);
-  conferir('S freia', freou.kmh < virou.kmh - 30, `de ${virou.kmh.toFixed(0)} pra ${freou.kmh.toFixed(0)} km/h`);
+  conferir('S freia', freou.kmh < comTurbo.kmh - 30, `de ${comTurbo.kmh.toFixed(0)} pra ${freou.kmh.toFixed(0)} km/h`);
+  const virou = await segurar(['KeyW', 'ArrowLeft'], 700);
+  conferir('seta vira pra esquerda', virou.rumo < freou.rumo - 0.1, `${((freou.rumo - virou.rumo) * 57.3).toFixed(0)} graus`);
   const derrapou = await segurar(['Space', 'ArrowRight'], 700);
   conferir('Espaço derrapa', Math.abs(derrapou.torto) > 12, `${Math.abs(derrapou.torto).toFixed(0)} graus de lado`);
   const quadros = await pagina.evaluate(() => globalThis.quadrosContados);

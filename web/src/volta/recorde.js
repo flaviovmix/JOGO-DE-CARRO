@@ -1,6 +1,6 @@
 const ENTRE_FOTOS = 0.1; //      segundos
 const NUMEROS_POR_FOTO = 4; //   x, y, z e rumo
-const VOLTA_MAIS_LONGA = 600; // segundos
+const VOLTA_MAIS_LONGA = 1800; // segundos
 
 /** Guarda a melhor volta no navegador, com o caminho que o carro fez: é dele que nasce o fantasma. */
 export function criarRecorde(idDaPista) {

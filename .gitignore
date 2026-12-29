@@ -1,2 +1,8 @@
 __pycache__/
 *.pyc
+
+# Cópia que fica de pé numa porta pra jogar enquanto se trabalha noutra
+.pronto/
+
+# O que o mapa público devolveu: baixa-se de novo com pecas/avenida/baixa_*.py
+dados-do-mapa/
