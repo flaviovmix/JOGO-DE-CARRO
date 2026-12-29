@@ -109,6 +109,12 @@ node qa/volta.cjs, derrapa.cjs, vitrine.cjs, fotografa.cjs <pasta>   a pista de 
 Pedem o Chrome e o Playwright (`PLAYWRIGHT_PATH`, ou o do laboratório do Chrome em `%LOCALAPPDATA%/notebooklm-lab`).
 `ENDERECO` muda o servidor da prova. Elas abrem na placa do Chrome comum; `PLACA=forte` força a boa.
 
+## O que o git não leva
+
+Guardado no Drive do projeto (`CLAUDE > PROJETOS > JOGO-DE-CARRO`), nos mesmos caminhos: `dados-do-mapa/`, o que o OpenStreetMap devolveu
+em 28 e 29/12/2026 (dá pra baixar de novo, mas o mapa muda e as receitas dos prédios usam os números daquele dia), e `.pronto/fotos/`, as
+fotos das provas. O jogo roda sem nenhum dos dois.
+
 ## O que veio de fora
 
 - **OpenStreetMap**, © colaboradores do OpenStreetMap, licença ODbL: ruas, prédios, estações e o resto do mapa. O crédito

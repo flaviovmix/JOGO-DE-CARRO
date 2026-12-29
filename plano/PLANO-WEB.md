@@ -19,7 +19,8 @@ O jogo do Unreal vira um jogo de navegador, no computador e no celular, com o me
 A avenida toda, o dia, a noite e os 12 efeitos estão feitos, e o detalhe em volta da avenida vai do km 1,2 ao 24, onde
 ela sobe pro viaduto da Joatinga; dali ao túnel do Joá os morros são de mata. Tudo provado por robô.
 **Ninguém dirigiu com a mão ainda.**
-Nada foi enviado nem publicado: está em commits locais, no ramo `versao-web`.
+No GitHub desde 29/12/2026, no ramo `versao-web`, com o pedido dele: *"sobe para o git e drive tudo que vc fez"*. O jogo ainda não
+tem endereço na internet.
 
 ## A avenida
 
@@ -267,7 +268,7 @@ Carregamento: 5 a 8 segundos na primeira vez (eram 15), com 5,1 MB de mapa.
 1. Ele dirigir e dizer como ficou na mão.
 2. Testar em celular de verdade, controle de videogame de verdade e som ouvido por gente (foi só medido).
 3. O hatch dele: o arquivo 3D está no computador DESKTOP.
-4. Enviar e publicar: o repositório é público, então só com o OK dele.
+4. Juntar o ramo na `main` e pôr o jogo num endereço da internet: só com o OK dele.
 
 ## Escolhas minhas, pra ele conferir jogando
 
