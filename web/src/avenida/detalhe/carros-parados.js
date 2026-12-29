@@ -3,8 +3,9 @@ import { CORES_DE_CARRO } from '../frota-andando.js';
 import { criarSorteio, repetir } from '../repetir.js';
 import { LARGURA_DA_VAGA, lerFileira } from './chao-do-detalhe.js';
 
-/** Parado no shopping quase não tem táxi. */
-const CORES = CORES_DE_CARRO.filter((cor) => cor !== 0xe0a21a);
+/** Táxi só no ponto dele. */
+const AMARELO_DO_TAXI = 0xe0a21a;
+const CORES = CORES_DE_CARRO.filter((cor) => cor !== AMARELO_DO_TAXI);
 const DE_RE = 0.35; //            parte que estaciona de ré
 const LADO_DA_CASA = 60; //       m: os carros se juntam em casas deste tamanho, e cada casa escolhe a versão dela
 const CHEIO_ATE = 70; //          m: mais longe que isso o carro parado vira a versão de poucas faces
@@ -18,11 +19,12 @@ export function criarCarrosParados({ partes }, nivel, { modelos, material }, { o
 
   function montar({ numero, origem }) {
     const sorteio = criarSorteio(numero + 4001);
+    const { vagas = [], taxis = [] } = partes.pegarPedaco(numero) ?? {};
     const porCasa = new Map();
-    (partes.pegarPedaco(numero)?.vagas ?? []).forEach((fileira) => estacionar(lerFileira(fileira), sorteio).forEach((carro) => {
+    [...vagas.flatMap((fileira) => estacionar(lerFileira(fileira), sorteio)), ...taxis.map(porTaxi)].forEach((carro) => {
       const chave = `${Math.floor(carro.x / LADO_DA_CASA)},${Math.floor(carro.z / LADO_DA_CASA)}`;
       porCasa.set(chave, [...(porCasa.get(chave) ?? []), carro]);
-    }));
+    });
     return [...porCasa.values()].flatMap((carros) => montarCasa(carros, origem));
   }
 
@@ -47,6 +49,10 @@ export function criarCarrosParados({ partes }, nivel, { modelos, material }, { o
       const vira = sorteio() < DE_RE ? Math.PI : 0;
       return { x: lugar.x, z: lugar.y, giro: -rumo + vira + (sorteio() - 0.5) * 0.05, modelo: Math.floor(sorteio() * modelos.length), tamanho: 0.97 + sorteio() * 0.05, cor: CORES[Math.floor(sorteio() * CORES.length)] };
     });
+  }
+
+  function porTaxi([x, z, graus], i) {
+    return { x: x / 10, z: z / 10, giro: (-graus * Math.PI) / 180, modelo: i % 2, tamanho: 1, cor: AMARELO_DO_TAXI };
   }
 
   /** A cada quadro, cada casa de carros mostra a versão da distância em que está. */

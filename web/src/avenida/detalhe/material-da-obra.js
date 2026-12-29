@@ -9,7 +9,7 @@ export function criarMaterialDaObra(grao, sombraLarga, nivel, noite) {
   return vestirDeSol(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0, side: DoubleSide }), sombraLarga, {
     nome: 'obra',
     // A parede lê a sombra dois metros à frente dela, senão leria a dela mesma; o que olha pra cima não pega nenhuma.
-    sombra: 'vNormalDaObra.y > 0.5 ? 1.0 : mix(lerSombraLarga(vMundo + vNormalDaObra * 2.5, vMundo.y), 1.0, smoothstep(4.0, 11.0, vMundo.y - uNivelDoChao))',
+    sombra: 'vNormalDaObra.y > 0.5 ? 1.0 : mix(lerSombraLarga(vMundo + vNormalDaObra * 2.5, vMundo.y), 1.0, smoothstep(0.8, 4.2, vMundo.y - uNivelDoChao))',
     acimaDoChao: 'vMundo.y - uNivelDoChao',
     uniformes: { uRelevo: { value: grao }, uNoite: { value: noite }, uNivelDoChao: { value: nivel } },
     declaraNoVertice: 'attribute vec3 cor;\nattribute vec4 acabamento;\nvarying vec3 vCorDaObra;\nflat varying vec4 vAcabamento;\nvarying vec2 vMedida;\nvarying vec3 vNormalDaObra;',

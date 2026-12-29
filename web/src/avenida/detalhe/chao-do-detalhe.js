@@ -6,6 +6,7 @@ import { CHAO, criarPinturaDoChao } from './pintura-do-chao.js';
 const ACIMA_DO_TERRENO = 0.02;
 /** A de depois é pintada por cima da de antes. */
 const ORDEM_DAS_VIAS = ['calcada', 'ciclovia', 'corredor', 'servico', 'rua', 'brt', 'avenida'];
+const CALCADA_DA_RUA = 1.7; // m de cada lado das ruas de bairro, como no chao_do_detalhe.py
 const COM_EMENDA = ['corredor', 'servico', 'rua', 'avenida'];
 const FATIAS_DA_EMENDA = 10;
 export const LARGURA_DA_VAGA = 2.5;
@@ -20,6 +21,7 @@ export function criarChaoDoDetalhe({ partes }, nivel, grao, sombraLarga) {
     const pincel = criarPincel(montagem, origem, nivel + ACIMA_DO_TERRENO - origem.y);
     const desenhadas = vias.map((via) => ({ ...via, largura: via.l / 10, pontos: emMetros(via.p) }));
     areas.forEach((area, i) => encherArea(pincel, montagem, area, i));
+    desenhadas.filter(({ t }) => t === 'rua').forEach((via) => estenderVia(pincel, montagem, { ...via, t: 'calcada', largura: via.largura + CALCADA_DA_RUA * 2 }));
     desenhadas.filter(({ t }) => COM_EMENDA.includes(t)).forEach((via) => arredondarPontas(pincel, montagem, via));
     ORDEM_DAS_VIAS.forEach((tipo) => desenhadas.filter(({ t }) => t === tipo).forEach((via) => estenderVia(pincel, montagem, via)));
     vagas.forEach((fileira) => riscarVagas(pincel, montagem, fileira));

@@ -1,50 +1,37 @@
 import { Mesh, ShapeUtils } from 'three';
 import { mostrarNoReflexo } from '../../imagem/espelho.js';
 import { emMetros } from '../coisas-do-mapa.js';
+import { erguerCasa } from './casas.js';
 import { erguerPredio } from './fachadas.js';
 import { criarLetreiros } from './letreiros.js';
-import { erguerAlvorada, LETREIROS_DA_ALVORADA } from './marcos/alvorada.js';
-import { erguerParteDoShopping, LETREIROS_DO_SHOPPING, porFrenteDoShopping } from './marcos/barrashopping.js';
-import { erguerCidadeDasArtes, erguerRampa, LETREIROS_DA_CIDADE_DAS_ARTES } from './marcos/cidade-das-artes.js';
-import { enfeitar, LETREIROS_DOS_DETALHES, SOLTOS } from './marcos/detalhes.js';
-import { erguerNewYork, LETREIROS_DO_NEW_YORK } from './marcos/new-york.js';
-import { erguerPosto, LETREIROS_DOS_POSTOS } from './marcos/postos.js';
-import { erguerParteDoVillage, LETREIROS_DO_VILLAGE } from './marcos/village-mall.js';
+import { erguerRampa } from './marcos/cidade-das-artes.js';
+import { enfeitar } from './marcos/detalhes.js';
+import { erguerMarco, LETREIROS_DOS_MARCOS, TUDO_QUE_E_SOLTO } from './marcos/lista.js';
 import { criarObra } from './obra.js';
-import { acharReceita, fazerPlacaDeLoja, RECEITAS } from './receitas.js';
+import { fazerPlacaDeLoja } from './receitas/cores-das-lojas.js';
+import { acharReceita, LETREIROS_DAS_RECEITAS } from './receitas/receitas.js';
 import { TINTAS as T } from './tintas.js';
 import { assentarGuias, erguerVaos } from './viadutos.js';
 
-const NEW_YORK = 'w33194808';
-const TETO_DO_NEW_YORK = 'w1036389447';
-const CIDADE_DAS_ARTES = 'w165087587';
-const TETOS_DA_ALVORADA = ['r19572116-0', 'w479553651', 'w1427529140', 'w543989320'];
 const PREDIOS_POR_ETAPA = 5;
-/** O que é erguido inteiro num lugar só, no metro dele do percurso. */
-const INTEIROS = [
-  { s: 16750, erguer: (obra, prancheta, noMundo) => erguerAlvorada(obra, prancheta, noMundo) },
-  { s: 17640, erguer: (obra, prancheta, noMundo) => porFrenteDoShopping(obra, prancheta, noMundo) },
-];
+const CASAS_POR_ETAPA = 14;
 
 /** Tudo o que é erguido peça por peça em volta da avenida: prédios, marcos, viadutos, guias, passarelas e letreiros. */
 export function criarConstrucoes(dados, corte, nivel, material, sombraLarga, clima) {
   const { planicie, partes } = dados;
-  const letreiros = criarLetreiros([
-    ...Object.values(RECEITAS).flatMap((receita) => receita.letreiros ?? []), ...LETREIROS_DO_SHOPPING, ...LETREIROS_DO_NEW_YORK, ...LETREIROS_DO_VILLAGE,
-    ...LETREIROS_DA_CIDADE_DAS_ARTES, ...LETREIROS_DA_ALVORADA, ...LETREIROS_DOS_POSTOS, ...LETREIROS_DOS_DETALHES,
-    ...planicie.nomes.map(fazerPlacaDeLoja),
-  ], sombraLarga, clima);
+  const letreiros = criarLetreiros([...LETREIROS_DAS_RECEITAS, ...LETREIROS_DOS_MARCOS, ...planicie.nomes.map(fazerPlacaDeLoja)], sombraLarga, clima);
   const noMundo = (s, d) => { const { x, z } = corte.regua.posicionar(s, d); return emMetros([x * 10, z * 10])[0]; };
 
   /** Um pedaço de cada vez, devolvendo a mão entre uma etapa e outra: erguer o shopping inteiro travaria o quadro. */
   function* montar({ de, ate, numero, origem }) {
     const passo = corte.regua.passo;
     const [comeco, fim] = [de * passo, ate * passo];
-    const { predios = [], guias = [], passarelas = [] } = partes.pegarPedaco(numero) ?? {};
+    const { predios = [], casas = [], guias = [], passarelas = [] } = partes.pegarPedaco(numero) ?? {};
     const prancheta = letreiros.abrirPrancheta(origem, nivel);
-    const soltos = [...INTEIROS, ...SOLTOS].filter(({ s }) => s >= comeco && s < fim);
+    const soltos = TUDO_QUE_E_SOLTO.filter(({ s }) => s >= comeco && s < fim);
     yield* emEtapas(1, [0], (obra) => { assentarGuias(obra, guias); erguerVaos(obra, dados, corte, nivel, { de: comeco, ate: fim }); });
     yield* emEtapas(PREDIOS_POR_ETAPA, predios, (obra, predio) => erguerUm(obra, prancheta, predio));
+    yield* emEtapas(CASAS_POR_ETAPA, casas, erguerCasa);
     yield* emEtapas(3, soltos, (obra, { erguer }) => erguer(obra, prancheta, noMundo));
     yield* emEtapas(4, passarelas, (obra, passarela) => erguerPassarela(obra, corte, passarela));
     yield prancheta.terminar();
@@ -69,10 +56,7 @@ export function criarConstrucoes(dados, corte, nivel, material, sombraLarga, cli
 
   function erguerUm(obra, prancheta, predio) {
     const contorno = emMetros(predio.c);
-    if (predio.i === NEW_YORK) { erguerNewYork(obra, prancheta, contorno, corte, noMundo); return; }
-    if (predio.i === CIDADE_DAS_ARTES) { erguerCidadeDasArtes(obra, prancheta, contorno); return; }
-    if (predio.i === TETO_DO_NEW_YORK || TETOS_DA_ALVORADA.includes(predio.i)) return; // entram junto com o marco deles
-    if (erguerParteDoShopping(obra, prancheta, predio, contorno) || erguerParteDoVillage(obra, prancheta, predio, contorno) || erguerPosto(obra, prancheta, predio, contorno, noMundo, corte)) return;
+    if (erguerMarco({ obra, prancheta, predio, contorno, noMundo, corte })) return;
     if (['roof', 'carport'].includes(predio.t)) { erguerTelheiro(obra, contorno); return; }
     const receita = acharReceita(predio, Math.abs(ShapeUtils.area(contorno)));
     const faces = erguerPredio(obra, contorno, predio.d, receita);
@@ -94,15 +78,17 @@ function pregarNomes(prancheta, faces, nomes) {
 }
 
 /** Quem não tem receita própria leva o nome que o mapa dá: as lojas em fila na faixa da vitrine e o do prédio lá em cima. */
-function pregarLojas(prancheta, faces, { n: nome, l: lojas = [] }, { altura }) {
+function pregarLojas(prancheta, faces, { n: nome, l: lojas = [] }, { altura, saias = [] }) {
   const frente = faces.filter(({ isDaFrente }) => isDaFrente).sort((a, b) => b.largura - a.largura)[0];
-  if (!frente || frente.largura < 5) return;
+  if (!frente || frente.largura < 2) return;
   const doPredio = nome ? fazerPlacaDeLoja(nome) : null;
   const isAlto = altura > 9.5;
   const emFila = [...new Set([...(isAlto || !nome ? [] : [nome]), ...lojas])].slice(0, Math.max(1, Math.floor(frente.largura / 9)));
   emFila.forEach((loja, i) => {
     const placa = fazerPlacaDeLoja(loja);
-    prancheta.pregar(placa, frente, (frente.largura * (i + 0.5)) / emFila.length, Math.min(4.35, altura - 0.7), 0.42);
+    const encolhe = Math.min(1, (frente.largura / emFila.length / placa.largo) * 0.92);
+    const y = saias.length ? saias[0].y + saias[0].sobe + 0.55 : Math.min(4.35, altura - 0.5); // em cima da saia de telha, senão ela tapa o nome
+    prancheta.pregar(placa, frente, (frente.largura * (i + 0.5)) / emFila.length, y, 0.42, encolhe);
   });
   if (doPredio && isAlto) prancheta.pregar(doPredio, frente, frente.largura / 2, altura - 1.5, 0.42);
 }

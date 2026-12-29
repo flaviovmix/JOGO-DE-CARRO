@@ -6,7 +6,7 @@ import { CORES_DO_CHAO } from '../cores-do-chao.js';
 /** O número de cada tipo de chão, do jeito que o programa da placa lê. */
 export const CHAO = {
   lote: 0, terminal: 1, patio: 2, grama: 3, jardim: 3, mata: 4, areia: 5, praca: 6, quadra: 7, lago: 8, piscina: 9, calcada: 10, ciclovia: 11,
-  corredor: 12, servico: 13, rua: 14, brt: 15, avenida: 16, vaga: 17, zebra: 18, emenda: 19,
+  corredor: 12, servico: 13, rua: 14, brt: 15, avenida: 16, vaga: 17, zebra: 18, emenda: 19, recuo: 20,
 };
 
 /**
@@ -96,6 +96,13 @@ if (qual < 0.5) {
 } else if (qual < 11.5) {
   chao = corDoAsfaltoDaRua(lugar, grao, 0.0, 0.5) * vec3(1.35, 0.52, 0.42);
   tinta = traco(daBeira - 0.12, 0.05);
+} else if (qual > 19.5) {
+  // O recuo da loja: bloquinho de cimento, com o encardido de óleo onde o carro para.
+  chao = corDoConcreto(lugar, grao, mix(vec3(0.36, 0.345, 0.32), vec3(0.4, 0.33, 0.285), step(0.6, vJeitoDoChao.x)));
+  float nitido = 1.0 - smoothstep(0.03, 0.12, fwidth(lugar.x));
+  vec2 bloco = vec2(lugar.x / 0.22 + 0.5 * mod(floor(lugar.y / 0.11), 2.0), lugar.y / 0.11);
+  chao *= 1.0 - nitido * (0.34 * step(0.86, max(fract(bloco.x), fract(bloco.y))) + 0.12 * fract(sin(dot(floor(bloco), vec2(12.99, 78.23))) * 437.5));
+  chao *= 0.78 + 0.34 * texture2D(uRelevo, lugar * 0.05).a;
 } else if (qual < 14.5 || (qual > 15.5 && qual < 16.5) || qual > 18.5) {
   float faixas = max(1.0, qual > 15.5 ? vJeitoDoChao.x : vJeitoDoChao.y > 0.5 ? 1.0 : 2.0);
   float largo = max(vChao.y - 0.9, 0.5) / faixas;

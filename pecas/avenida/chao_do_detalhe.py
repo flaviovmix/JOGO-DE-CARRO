@@ -14,12 +14,13 @@ from tabelas_do_detalhe import PATIO_NO_CANTEIRO
 TIPOS_DO_CHAO = ("nada", "asfalto", "calcada", "grama", "predio", "agua")
 TOM = 40
 FOLGA_DA_CALCADA = 0.4              # m
+CALCADA_DA_RUA = 1.7                # m de cada lado das ruas de bairro
 LONGE_DA_ZEBRA = 2.4                # m: na faixa de pedestre a guia é rebaixada
 TETO_SOLTO = ("roof", "carport")
 
-CHAO_DA_AREA = {"grama": "grama", "mata": "grama", "jardim": "grama", "lote": "calcada", "patio": "asfalto", "terminal": "asfalto", "praca": "calcada",
+CHAO_DA_AREA = {"recuo": "calcada", "grama": "grama", "mata": "grama", "jardim": "grama", "lote": "calcada", "patio": "asfalto", "terminal": "asfalto", "praca": "calcada",
                 "quadra": "calcada", "areia": "grama", "piscina": "agua", "lago": "agua"}
-ORDEM = ("lote", "terminal", "patio", "grama", "mata", "jardim", "areia", "praca", "quadra", "lago", "piscina")
+ORDEM = ("lote", "recuo", "terminal", "patio", "grama", "mata", "jardim", "areia", "praca", "quadra", "lago", "piscina")
 
 
 def dm(pontos):
@@ -163,6 +164,9 @@ def desenha_o_chao(lugares, parte, areas, vias):
     mapa = MapaDoChao(lugares, parte)
     for area in areas:
         mapa.pinta(area.contorno, CHAO_DA_AREA[area.tipo])
+    for via, pontos in vias:
+        if via.tipo == "rua":
+            mapa.pinta_linha(pontos, via.largura + CALCADA_DA_RUA * 2, "calcada")
     for via, pontos in sorted(vias, key=lambda par: par[0].tipo != "calcada"):
         mapa.pinta_linha(pontos, via.largura, "calcada" if via.tipo in ("calcada", "ciclovia") else "asfalto")
     for _, contorno, _, _, marcas in parte.predios:

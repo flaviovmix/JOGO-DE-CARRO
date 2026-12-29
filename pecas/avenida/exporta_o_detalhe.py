@@ -15,8 +15,10 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
 from aplaina_a_planicie import ATE, DE, PARTES, SEM_LATERAL, VAO_COM_LATERAL, VAOS
+from casas_do_detalhe import as_casas
 from chao_do_detalhe import TIPOS_DO_CHAO, TOM, Lugares, areas_em_ordem, as_agulhas, as_guias, as_vias, desenha_o_chao, dm, nome_da_via, so_as_quinas
-from coisas_do_detalhe import as_cancelas, as_grades, as_passarelas, as_plantas, graus, os_postes, os_predios
+from coisas_do_detalhe import as_cancelas, as_grades, as_passarelas, as_plantas, graus, os_postes, os_predios, os_que_faltam, os_taxis
+from frentes_do_detalhe import calca_as_frentes, vagas_das_frentes
 from le_o_detalhe import LADO_ATE, apara, le_a_parte
 from predios_da_avenida import area_de
 from rotas_do_detalhe import rotas
@@ -62,16 +64,20 @@ def exporta_a_parte(tarefa):
     """Uma parte inteira: grava os dois arquivos dela e devolve o que vai no detalhe.json."""
     numero, de, ate, avenida, perfil, pasta = tarefa
     parte, lugares = le_a_parte(avenida, numero, de, ate), Lugares(avenida, perfil)
-    parte.predios = [predio for predio in parte.predios if predio[0] not in FORA_DO_JOGO]
+    parte.predios = [predio for predio in parte.predios if predio[0] not in FORA_DO_JOGO] + os_que_faltam(lugares, parte)
+    frentes = calca_as_frentes(lugares, parte)
     vias, areas = as_vias(lugares, parte), areas_em_ordem(parte)
     mapa = desenha_o_chao(lugares, parte, areas, vias)
-    fileiras = acha_as_vagas(parte, [lugares.faixa_da_avenida(max(0, de - 200), ate + 200, 0.5)])
+    da_avenida = [lugares.faixa_da_avenida(max(0, de - 200), ate + 200, 0.5)]
+    fileiras = acha_as_vagas(parte, da_avenida)
+    das_lojas = vagas_das_frentes(lugares, parte, frentes, da_avenida)
     predios = os_predios(lugares, parte)
     listas = {
         "vias": [{"t": nome_da_via(via), "l": round(via.largura * 10), "f": via.faixas, "m": int(via.mao_unica), "p": dm(pontos)} for via, pontos in vias],
-        "vagas": [[*dm(centro), graus(frente), graus(direcao), quantas, round(fundura * 10)] for centro, direcao, frente, quantas, fundura in fileiras],
+        "vagas": [[*dm(centro), graus(frente), graus(direcao), quantas, round(fundura * 10)] for centro, direcao, frente, quantas, fundura in fileiras + das_lojas],
+        "taxis": os_taxis(lugares, parte),
         "guias": [dm(guia) for guia in as_guias(lugares, mapa, areas, vias)], "grades": as_grades(lugares, mapa, parte), "cancelas": as_cancelas(lugares, parte, vias),
-        "plantas": as_plantas(lugares, mapa, parte, fileiras), "postes": os_postes(lugares, parte, fileiras, vias), "passarelas": as_passarelas(lugares, parte), "predios": predios,
+        "plantas": as_plantas(lugares, mapa, parte, fileiras, vias), "postes": os_postes(lugares, parte, fileiras, vias), "passarelas": as_passarelas(lugares, parte), "predios": predios, "casas": as_casas(lugares, mapa, parte, vias),
     }
     pedacos = reparte_por_pedaco(lugares, parte, listas)
     for pedaco, area in as_areas_da_parte(lugares, parte, areas):

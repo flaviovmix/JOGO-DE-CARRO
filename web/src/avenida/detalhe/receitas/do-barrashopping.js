@@ -1,54 +1,8 @@
-import { TINTAS as T } from './tintas.js';
+import { TINTAS as T } from '../tintas.js';
+import { bloco, centroDeTelha, classico, concessionaria, letras, loja, placa } from './moldes.js';
 
-/**
- * Como é cada prédio da frente da avenida, pelo número dele no mapa. A forma vem do contorno do OpenStreetMap; a altura, as cores e
- * o jeito da fachada foram olhados no Street View. Nome escrito em letra nossa, nenhum logotipo.
- * Letreiro: { texto, y (m), alto (m), largo (m), fundo, letra }; sem fundo, são letras soltas na parede.
- */
-
-const letras = (texto, y, alto, largo, letra = '#2b2d30') => ({ texto, y, alto, largo, letra });
-const placa = (texto, y, alto, largo, fundo, letra = '#ffffff') => ({ texto, y, alto, largo, fundo, letra });
-
-/** Loja de rua de dois andares: vitrine embaixo, faixa colorida, janela em cima. */
-function loja({ parede = T.branco, faixa = T.chumbo, texto = '', fundo = '#33373b', letra = '#ffffff', altura = 8.4, ...resto }) {
-  return {
-    altura, parede, terreo: { altura: 3.4, coluna: parede, modulo: 5.5, soNaFrente: true }, faixaColorida: { y: 3.7, alto: 1.3, tinta: faixa },
-    andares: altura > 7 ? { tipo: 'faixa', de: 4.9, cada: 3.3, vidro: T.vidroEscuro, alto: 1.4 } : null, letreiros: texto ? [placa(texto, 4.35, 1.05, Math.min(16, 2 + texto.length * 0.62), fundo, letra)] : [], ...resto,
-  };
-}
-
-/** Concessionária: caixa de vidro com testeira escura. */
-function concessionaria({ testeira = T.chumbo, texto = '', letra = '#ffffff', fundo = '#26292c', altura = 7.5, ...resto }) {
-  return {
-    altura, parede: T.gelo, terreo: { altura: 5.0, coluna: T.metalEscuro, modulo: 4.2, larguraDaColuna: 0.25, salto: 0.18 }, faixaColorida: { y: 5.2, alto: altura - 5.0, tinta: testeira, emTodas: true },
-    letreiros: texto ? [placa(texto, 5.2 + (altura - 5) / 2, 1.2, Math.min(15, 2 + texto.length * 0.7), fundo, letra)] : [], ...resto,
-  };
-}
-
-/** Prédio de escritório clássico da Barra: base de pedra, vãos altos de vidro verde e cornija. */
-function classico(andares, resto = {}) {
-  const altura = 5.2 + andares * 3.7 + 1.2;
-  return {
-    altura, parede: T.creme, terreo: { altura: 4.2, vidro: T.vidroVerde, coluna: T.pedraClara, modulo: 5.4, larguraDaColuna: 1.1, salto: 0.5 },
-    andares: { tipo: 'classico', de: 5.2, cada: 3.7, ate: altura - 1 }, cornija: { alto: 0.9, sai: 0.8, tinta: T.pedraClara }, marquise: { y: 4.5, alto: 0.5, sai: 0.7, tinta: T.pedraClara, emTodas: true }, ...resto,
-  };
-}
-
-/** Centro comercial de dois andares com a saia de telha, do jeito dos anos 80. */
-function centroDeTelha(resto = {}) {
-  return {
-    altura: 8.6, parede: T.branco, terreo: { altura: 3.1, coluna: T.branco, modulo: 5.2 }, andares: { tipo: 'faixa', de: 4.4, cada: 4, vidro: T.vidroEscuro, alto: 1.7 },
-    saias: [{ y: 3.6, sobe: 1.0, sai: 1.8 }, { y: 7.8, sobe: 1.0, sai: 1.4 }], platibanda: 0.4, ...resto,
-  };
-}
-
-const bloco = (numero) => ({
-  altura: 17.6, parede: T.bege, terreo: { altura: 7.2, vidro: T.vidroEscuro, coluna: T.pedraClara, modulo: 6.4, larguraDaColuna: 1.0, salto: 0.7 },
-  andares: { tipo: 'faixa', de: 8.0, cada: 3.1, vidro: T.vidroVerde, alto: 1.8, peitoril: T.bege, margem: 0.6 }, marquise: { y: 7.3, alto: 0.6, sai: 0.9, tinta: T.creme, emTodas: true },
-  cobertura: { recuo: 3.2, altura: 3.4, vidro: T.vidroVerde, tinta: T.creme }, letreiros: [letras(`BLOCO ${numero}`, 6.4, 0.9, 5)],
-});
-
-export const RECEITAS = {
+/** Do Info Barra à Riviera, km 15,3 a 19,3. */
+export const RECEITAS_DO_BARRASHOPPING = {
   // --- Info Barra, km 15,3 a 15,5 (norte)
   'w285538300': centroDeTelha({ altura: 9.4, parede: T.gelo, saias: [{ y: 3.5, sobe: 0.9, sai: 2.0, tinta: T.telhaEscura }, { y: 8.2, sobe: 1.2, sai: 1.0, tinta: T.telhaEscura }], letreiros: [placa('INFO BARRA', 6.9, 1.5, 11, '#1d3f73')] }),
   'w538796912': {
@@ -137,29 +91,3 @@ export const RECEITAS = {
   'w321641557': { altura: 8.2, parede: T.pessegoClaro, terreo: { altura: 3.6, coluna: T.creme, modulo: 5 }, andares: { tipo: 'janelas', de: 4.2, cada: 3.4, moldura: T.creme } }, 'w321641554': { altura: 8.2, parede: T.pessegoClaro, terreo: { altura: 3.6, coluna: T.creme, modulo: 5 }, andares: { tipo: 'janelas', de: 4.2, cada: 3.4, moldura: T.creme } },
   'w430893887': { altura: 4.6, parede: T.branco, terreo: { altura: 2.9, modulo: 4 }, faixaColorida: { y: 3.3, alto: 0.9, tinta: T.azulEscuro, emTodas: true }, letreiros: [placa('GUARDA MUNICIPAL', 3.75, 0.7, 9, '#17304f')] },
 };
-
-const LARGURA_DA_LETRA = 0.6; //  m
-const CORES_DE_PLACA = [['#b8202a', '#ffffff'], ['#1d4f91', '#ffffff'], ['#f3f2ee', '#26282a'], ['#1f7a3f', '#ffffff'], ['#26282a', '#f3f2ee'], ['#e8b01c', '#1b1d1f'], ['#f3f2ee', '#b8202a'], ['#5a2d6b', '#ffffff'], ['#dd6a1f', '#ffffff'], ['#f3f2ee', '#1d4f91']];
-
-/** O letreiro de uma loja do mapa: o nome dela em letra nossa, numa cor que é sempre a mesma pro mesmo nome. */
-export function fazerPlacaDeLoja(nome) {
-  const [fundo, letra] = CORES_DE_PLACA[numerar(nome) % CORES_DE_PLACA.length];
-  return { texto: nome.toUpperCase(), alto: 1, largo: Math.max(4, Math.min(13, 2 + nome.length * LARGURA_DA_LETRA)), fundo, letra, pontos: 48 };
-}
-
-function numerar(texto) {
-  return [...texto].reduce((soma, letra) => (soma * 31 + letra.charCodeAt(0)) % 99991, 7);
-}
-
-const PAREDES = [T.branco, T.creme, T.gelo, T.bege, T.branquinho, T.cinzaClaro];
-const FAIXAS = [T.azul, T.chumbo, T.verdeEscuro, T.terracota, T.azulEscuro, T.cinza];
-
-/** Quem não tem receita própria sai do tamanho e do número dele: loja baixa, ou dois a três andares. */
-export function acharReceita({ i: id, t: tipo, v: andares }, area) {
-  if (RECEITAS[id]) return RECEITAS[id];
-  const numero = numerar(id);
-  const [parede, faixa] = [PAREDES[numero % PAREDES.length], FAIXAS[(numero >> 2) % FAIXAS.length]];
-  const altura = Number(andares) > 0 ? Number(andares) * 3.4 + 1 : area < 160 ? 3.8 : area < 900 ? 7.6 + (numero % 3) * 0.8 : 10.5 + (numero % 4);
-  if (tipo === 'hospital' || area > 900) return { altura, parede, terreo: { altura: 3.4, coluna: parede, modulo: 6 }, andares: { tipo: numero % 2 ? 'faixa' : 'janelas', de: 4.4, cada: 3.5, moldura: T.branco } };
-  return { ...loja({ parede, faixa, altura }), letreiros: undefined };
-}

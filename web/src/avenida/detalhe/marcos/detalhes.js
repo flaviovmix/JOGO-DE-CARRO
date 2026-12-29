@@ -21,6 +21,16 @@ export function enfeitar(obra, faces, contorno, receita) {
   if (receita.mural) daFrente.forEach((face) => pintarMural(obra, face));
   if (receita.cobertura) porCoberturaRecuada(obra, contorno, receita);
   if (receita.muroNaFrente && daFrente[0]) porMuro(obra, daFrente[0]);
+  if (receita.frontao && daFrente[0]) porFrontao(obra, daFrente[0], receita);
+}
+
+/** O bico no meio da frente, com a moldura colorida que desce até a porta (Blue Atlantic Center). */
+function porFrontao(obra, face, { altura, frontao }) {
+  const [meio, metade] = [face.largura / 2, Math.min(5.4, face.largura * 0.24)];
+  const em = (u, y, salto = 0.75) => { const p = face.em(meio + u, salto); return [p.x, y, p.y]; };
+  const normal = [face.normal.x, 0, face.normal.y];
+  obra.quadro([em(metade, altura), em(-metade, altura), em(0, altura + 2.4), em(0, altura + 2.4)], normal, frontao.dentro, [[0, 0], [8, 0], [4, 2], [4, 2]]);
+  [[metade, 4.8, metade, altura], [-metade, 4.8, -metade, altura], [metade, altura, 0, altura + 2.4], [-metade, altura, 0, altura + 2.4]].forEach(([u0, y0, u1, y1]) => obra.barra(em(u0, y0), em(u1, y1), 0.45, frontao.tinta));
 }
 
 /** O frontão redondo do Barra Plaza: um arco branco que passa do telhado. */

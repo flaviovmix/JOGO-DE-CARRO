@@ -36,13 +36,13 @@ export function criarLetreiros(lista, sombraLarga, { letreiros: aceso }) {
   function abrirPrancheta(origem, nivel) {
     const montagem = criarMontagem({ position: 3, normal: 3, uv: 2 });
 
-    /** `face` é uma parede do medirFace; `u` é o meio do letreiro nela e `y` a altura do meio dele. */
-    function pregar(letreiro, face, u, y, salto = 0.28) {
+    /** `face` é uma parede do medirFace; `u` é o meio do letreiro nela, `y` a altura do meio dele e `encolhe` faz ele caber. */
+    function pregar(letreiro, face, u, y, salto = 0.28, encolhe = 1) {
       const casa = onde.get(darChave(letreiro));
       if (!casa) throw new Error(`letreiro que não está na folha: ${letreiro.texto}`);
       const [u0, v0, u1, v1] = casa;
       const em = (ao, alto) => { const p = face.em(u + ao, salto); return [p.x - origem.x, y + alto + nivel - origem.y, p.y - origem.z]; };
-      const [meio, metade] = [letreiro.largo / 2, letreiro.alto / 2];
+      const [meio, metade] = [(letreiro.largo / 2) * encolhe, (letreiro.alto / 2) * encolhe];
       montagem.retangulo([em(meio, -metade), em(-meio, -metade), em(meio, metade), em(-meio, metade)], [face.normal.x, 0, face.normal.y], [[[u0, v0]], [[u1, v0]], [[u0, v1]], [[u1, v1]]]);
     }
 

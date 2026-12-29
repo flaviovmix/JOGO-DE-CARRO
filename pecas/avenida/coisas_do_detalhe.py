@@ -10,7 +10,7 @@ import numpy as np
 from aplaina_a_planicie import ATE, DE
 from chao_do_detalhe import TETO_SOLTO, dm, em_passos, seguidos, so_as_quinas
 from le_o_detalhe import LADO_ATE, nivel
-from tabelas_do_detalhe import BARRASHOPPING, FORA_DO_JOGO, GRADES, PALMEIRAS
+from tabelas_do_detalhe import BARRASHOPPING, FORA_DO_JOGO, GRADES, PALMEIRAS, PLANTAS, PONTOS_DE_TAXI, PREDIOS_QUE_FALTAM
 from vagas_do_detalhe import LARGURA_DA_VAGA
 
 FRENTE_DE_RUA = 215.0               # m do meio da pista: prédio comum mais longe que isso não é montado à mão
@@ -19,6 +19,7 @@ ESTACAO = ("bus_station", "station", "platform")
 PAINEL = 2.6                        # m de grade
 A_CADA_ARVORE_DE_PATIO = 14.0       # m
 ENTRE_POSTES_DE_PATIO = 33.0        # m
+A_CADA_ARVORE_DE_RUA = 15.0         # m
 PLANTA = {"copa": 0, "palmeira": 1, "moita": 2, "mata": 3}
 LOJAS_POR_PREDIO = 6
 LETRAS_NO_LETREIRO = 26
@@ -69,6 +70,26 @@ def os_predios(lugares, parte):
             curto["f"] = bandeira
         achados.append(curto)
     return achados + [cobertura_que_falta(lugares, posto) for posto in postos if posto["coberto_por"] is None]
+
+
+def os_que_faltam(lugares, parte):
+    """Os prédios que a rua tem e o mapa não, no mesmo jeito dos outros."""
+    achados = []
+    for nome, marcas, cantos in PREDIOS_QUE_FALTAM:
+        s, d = np.mean(cantos, axis=0)
+        if parte.de - 100 < s < parte.ate + 100:
+            achados.append((nome, np.array([lugares.no_mundo(*canto) for canto in cantos]), s / 1000, float(d), marcas))
+    return achados
+
+
+def os_taxis(lugares, parte):
+    """[x, y, rumo em graus] de cada táxi parado no ponto."""
+    taxis = []
+    for de, d, quantos, a_cada in PONTOS_DE_TAXI:
+        if parte.de <= de < parte.ate:
+            rumo = lugares.avenida.pista.rumo[int(de // 2)][:2] * (1 if d > 0 else -1)
+            taxis += [[*dm(lugares.no_mundo(de + i * a_cada, d)), graus(rumo)] for i in range(quantos)]
+    return taxis
 
 
 def lojas_do_predio(lugares, parte, contorno):
@@ -175,12 +196,27 @@ def graus(direcao):
 
 # --- plantas, postes e passarelas -----------------------------------------------------------------------------------
 
-def as_plantas(lugares, mapa, parte, fileiras):
+def arvores_de_rua(vias, sorteio):
+    """Na calçada das ruas de bairro, uma aqui e outra ali, dos dois lados."""
+    arvores = []
+    for via, pontos in vias:
+        if via.tipo == "rua" and len(pontos) > 2:
+            for i, ponto in enumerate(em_passos(pontos, A_CADA_ARVORE_DE_RUA)[1:-1]):
+                if sorteio.random() < 0.55:
+                    vizinho = pontos[np.hypot(*(pontos - ponto).T).argsort()[:2]]
+                    ao_longo = (vizinho[1] - vizinho[0]) / max(np.linalg.norm(vizinho[1] - vizinho[0]), 1e-6)
+                    lugar = ponto + np.array((-ao_longo[1], ao_longo[0])) * (via.largura / 2 + 1.0) * (1 if i % 2 else -1)
+                    arvores.append((*lugar, "copa" if sorteio.random() < 0.8 else "palmeira", sorteio.uniform(0.5, 0.8)))
+    return arvores
+
+
+def as_plantas(lugares, mapa, parte, fileiras, vias):
     sorteio = np.random.default_rng(20261229 + int(parte.de))
     plantas = [(x, y, "palmeira" if "palm" in str(marcas).lower() else "copa", 0.85) for x, y, marcas in parte.pontos["arvores"]]
     for de, ate, d, a_cada in PALMEIRAS:
         if parte.de <= de < parte.ate:
             plantas += [(*lugares.no_mundo(s, d + sorteio.uniform(-0.6, 0.6)), "palmeira", 1.0) for s in np.arange(de, ate, a_cada)]
+    plantas += [(*lugares.no_mundo(s, d), qual, 1.0) for s, d, qual in PLANTAS if parte.de <= s < parte.ate] + arvores_de_rua(vias, sorteio)
     for centro, direcao, frente, quantas, fundura in fileiras:
         for k in range(int(quantas * LARGURA_DA_VAGA // A_CADA_ARVORE_DE_PATIO)):
             fim_da_vaga = centro + direcao * ((k + 0.6) * A_CADA_ARVORE_DE_PATIO - LARGURA_DA_VAGA / 2) + frente * (fundura / 2 + 0.1)
