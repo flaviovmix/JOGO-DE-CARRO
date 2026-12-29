@@ -9,23 +9,25 @@ O jogo do Unreal vira um jogo de navegador, no computador e no celular, com o me
 | 28/12/2026 | *"conseguindo aplica os12 efeitos realistas skill efeitos-realistas-3d"* |
 | 28/12/2026 | *"tenta buscar como é a a Avenida das Américas, tipo ver no google maps ou algo assim e tentar fazer o mais parecido possível"* |
 | 28/12/2026 | *"eu não preciso aprovar para seguir trabalhando, terminando me envia o barrashoppint mas pode seguir com o resto da pista"* |
+| 29/12/2026 | *"fazer todos os detalhes que tu conseguir pra deixar a parte do barra shopping o mais parecisa possivel, estacionamento, as pistas que chega nele, posto de gasolina, alvorada, tudo desde do infobarra até o terceito brt depois dele"* |
 
 **A avenida é o jogo.** A pista de teste continua inteira em `?lugar=pista`.
 
 ## Estado em 29/12/2026 (notebook NITRO)
 
-A avenida toda, os três climas e os 12 efeitos estão feitos e provados por robô. **Ninguém dirigiu com a mão ainda.**
+A avenida toda, os três climas, os 12 efeitos e o trecho do BarraShopping no detalhe estão feitos e provados por robô.
+**Ninguém dirigiu com a mão ainda.**
 Nada foi enviado nem publicado: está em commits locais, no ramo `versao-web`.
 
 ## A avenida
 
-24,7 km, do túnel da Grota Funda ao túnel do Joá, de um sentido (Recreio pra Zona Sul), com seis lugares de sair.
+24,7 km, do túnel da Grota Funda ao túnel do Joá, de um sentido (Recreio pra Zona Sul), com sete lugares de sair.
 
 ### Igual ao real, tirado do mapa público
 
 1. O traçado, as curvas, a largura das pistas, os canteiros, as laterais e o corredor do BRT.
 2. As 33 estações do BRT, com o nome, os 275 cruzamentos, os pontos de ônibus, os 31 postos e as passarelas.
-3. O contorno de 4.838 prédios; a altura de 409 deles.
+3. O contorno de 4.838 prédios; a altura de 409 deles. (Os do trecho do BarraShopping contam aqui e são montados à mão.)
 4. As ruas do bairro, os 191 estacionamentos, os muros dos condomínios, as lagoas e o mar.
 5. O relevo: Pedra da Gávea, Tijuca e Pedra Branca, com 145 picos na altitude certa.
 
@@ -39,7 +41,7 @@ Nada foi enviado nem publicado: está em commits locais, no ramo `versao-web`.
 
 ### De fora
 
-1. O sentido contrário (o carro só vai pra Zona Sul), as saídas e os retornos.
+1. O sentido contrário (o carro só vai pra Zona Sul). Saída e retorno de verdade, só no trecho do BarraShopping.
 2. Os outdoors da Joatinga e a ponte do metrô.
 3. Bater nos carros do trânsito: eles andam nas pistas vizinhas e não entram na do jogador.
 
@@ -64,6 +66,62 @@ Olhado em 28/12/2026, só pra olhar: nenhuma foto, textura ou modelo do Google e
 | 21 | torres brancas e de tijolo com varanda, palmeiras |
 | 22,3 | metrô com teto branco de treliça, passarela, fiação, Pedra da Gávea grande à esquerda |
 | 24 | morro com casas, canteiro estreito |
+
+## O trecho do BarraShopping (km 15,1 a 19,4)
+
+Do Info Barra à estação Riviera, a terceira depois do shopping (Parque das Rosas, Ricardo Marinho, Riviera). O mapa tem
+o Info Barra com o nome "Promoinfo Barra", e a banca dele como "Banca do Info Barra". Dá pra sair da avenida e entrar:
+o chão do estacionamento é asfalto pra roda, e grade, parede e beira de viaduto seguram o carro.
+
+### Igual ao real, tirado do mapa público
+
+1. As pistas: a Ayrton Senna passando por baixo dos viadutos, as alças, as 19 agulhas entre a central e a lateral, as
+   ruas de dentro, os corredores dos estacionamentos, a mão de cada uma, as faixas de pedestre e as ciclovias.
+2. Os pátios: contorno, canteiros, meio-fio, 58 cancelas e 713 plantas (parte das palmeiras e das árvores dos pátios é estimada). **5.883 vagas** calculadas uma a uma: o que sobra
+   de cada lado do corredor, dentro do pátio e fora de rua, prédio e canteiro.
+3. O contorno de 190 prédios, os lagos e caminhos da Cidade das Artes, as plataformas e pistas do Terminal Alvorada.
+4. O nível do chão: a Barra ali é plana. O relevo público contava telhado como chão e ondulava de 7 a 13 m.
+
+### Estimado, olhando o Street View
+
+1. A altura, as cores e a fachada de cada prédio (`web/src/avenida/trecho/receitas.js`, um por um).
+2. Os marcos (`trecho/marcos/`): a concha e a Estátua da Liberdade do New York City Center, o totem, os painéis, a passagem
+   coberta e os pórticos do BarraShopping, o teto em colunas do Village Mall, o pórtico do 4200, a torre do relógio e os
+   toldos do Bayside, as velas de concreto da Cidade das Artes, os telhados e a torre de lona da Alvorada.
+3. Os postos: cores e preços inventados, sem marca. Os nomes dos lugares, em letra nossa.
+4. A altura dos viadutos (6 m) e onde ficam as grades, as palmeiras da frente e os postes dos pátios.
+5. Quais vagas estão ocupadas, os ônibus parados e o trânsito das outras ruas.
+
+### De fora
+
+1. O mergulhão da Billy Blanco (a pista que passa por baixo da terra): as ruas param na boca dele.
+2. O lado de dentro do shopping, da estação e do terminal; subir e descer dos viadutos pelas alças com o cronômetro valendo.
+3. Bater nos carros parados e no trânsito: o carro passa por eles.
+4. O terreno murado do km 18,4: no mapa tem um prédio, no Street View de 2025 é terreno com árvore. Fiz o terreno.
+
+### Fichas do Street View e da vista de cima, 29/12/2026
+
+| Km | O que se vê |
+|---|---|
+| 15,3 | Info Barra: dois andares claros com beiral de telha escura, a loja de esquina amarela e laranja, grade verde, pátio na frente |
+| 15,8 | posto amarelo e vermelho, loja de conveniência, lanchonete cinza e vermelha com totem alto; outro posto no meio da avenida |
+| 16,2 | Hortifruti laranja e verde com sombrites, painel de LED; em frente, o portão de pedra e a casa de telha do Bosque da Barra |
+| 16,3 | Park Place: branco com telhados de telha; concessionária de vidro escuro |
+| 16,5 | viaduto com mureta sobre a Ayrton Senna |
+| 16,7 | Cidade das Artes: laje a 10 m do chão, velas curvas de concreto, rampas, lago; Alvorada do outro lado, com estacionamento arborizado |
+| 17,1 | Barra Plaza branco de três andares com arco e toldo de telha, armação verde de propaganda; Carrefour no fundo do pátio |
+| 17,3 | New York City Center: painel branco, torre verde, tijolo, concha de metal, estátua verde, jardim vertical na lateral |
+| 17,4 | Centro Profissional cinza de seis andares; Shopping Car preto com arco de vidro |
+| 17,5 | entrada do estacionamento: cabines, cancelas, cobertura baixa, painel em poste, palmeiras e grade verde |
+| 17,6 | posto vermelho e branco; do outro lado, ponto de ônibus na segunda pista da lateral |
+| 17,8 | totem escuro e alto do shopping, na esquina da Luís Carlos Prestes |
+| 17,9 | Sede de Empresas: vidro azul sobre base recuada, palmeiras |
+| 18,1 | o 4200: torres beges de vidro verde, pórtico branco de colunas, número na mureta |
+| 18,2 | Village Mall: teto fino e alto em colunas, vidro azul; em frente, posto verde e amarelo |
+| 18,4 | tapume verde; prédios beges clássicos |
+| 18,7 | banco redondo com lâminas em pé; Blocos 1 a 5, bege com vidro verde e cobertura recuada |
+| 19,0 | Bayside pêssego com toldos vermelhos, amarelos e azuis e torre com relógio |
+| 19,2 | Barra Garden: muro branco comprido com cerca viva; estação Riviera |
 
 ## Os 12 efeitos
 
@@ -108,7 +166,9 @@ Celular simulado, com o processador quatro vezes mais lento: 60 no sol com queda
 O computador estava ocupado por outras sessões nas medidas de celular. **Celular de verdade não foi medido.** Se o
 aparelho não acompanha nem com a tela menos nítida, o jogo desliga o reflexo sozinho.
 
-Carregamento: 5 a 8 segundos na primeira vez (eram 15), com 4,6 MB de mapa.
+Dentro do trecho do BarraShopping: 60 quadros nos três climas e, a 246 km/h no sol, nenhum quadro acima de 25 ms; cada quadro ocupa a placa boa por 8 ms dos 16,6. Na placa da Intel, 24 ms, igual a antes.
+
+Carregamento: 5 a 8 segundos na primeira vez (eram 15), com 5,1 MB de mapa.
 
 ## Falta
 
@@ -144,3 +204,8 @@ Carregamento: 5 a 8 segundos na primeira vez (eram 15), com 4,6 MB de mapa.
    `jogar.cmd` abre na boa, e as provas agora abrem na mesma placa que ele.
 10. Os carros parados e do trânsito tinham 4 mil triângulos cada, 3,4 milhões na cena: com um sexto disso são iguais de longe.
 11. Ritmo medido com o computador ocupado mente: conferir a placa e o processador antes, e repetir.
+12. O OpenStreetMap marca como ponte a avenida em cima de uma passagem de pedestre: no km 17,3 o jogo subia um viaduto que não
+    existe. E marca a ponte de cada pista em pedaços: no viaduto de verdade cada uma subia só um tanto.
+13. Pedir o mapa em caixas com `out geom(caixa)` corta o prédio que fica na emenda: pedir `out geom` inteiro.
+14. Chão em camadas (pátio, vaga, rua, faixa) não briga se nenhuma escrever profundidade: vale a ordem em que foram montadas.
+15. Carro parado que servia de longe não serve quando dá pra entrar no estacionamento e parar do lado.

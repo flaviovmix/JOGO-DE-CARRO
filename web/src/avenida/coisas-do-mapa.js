@@ -20,6 +20,7 @@ export function repartirPorPedaco(lista, regua) {
 
 const NA_CALCADA_ATE = 7; //    m da beira da calçada: ponto mais longe que isso é de outra pista
 const LONGE_DEMAIS = 24;
+const NO_VIADUTO = 0.05;
 
 /**
  * Onde fica cada ponto de ônibus: na calçada da avenida; ou, quando o mapa o põe na segunda pista da lateral, no lugar
@@ -30,8 +31,9 @@ export function acharPontosDeOnibus({ coisas }, corte) {
     const beiras = corte.medirBeiras(s);
     const [beira, praDentro] = d < 0 ? [beiras.esquerda, 1] : [beiras.direita, -1];
     const depois = -praDentro * (d - beira);
+    if (corte.medirTrecho(s) > 0 && corte.lerPonte(s) > NO_VIADUTO) return [];
     if (depois < NA_CALCADA_ATE) return [{ s, d: beira + praDentro * 1.4, lado: Math.sign(d) }];
-    return depois < LONGE_DEMAIS && corte.lerPonte(s) < 0.05 ? [{ s, d, lado: Math.sign(d) }] : [];
+    return depois < LONGE_DEMAIS ? [{ s, d, lado: Math.sign(d) }] : [];
   });
 }
 

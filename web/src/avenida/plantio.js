@@ -6,6 +6,7 @@ const CANTEIRO_LARGO = 3.4; //      m
 const A_CADA = 10.5;
 const FIM_DO_RECREIO = 10000; //    m: até ali o canteiro é mais aberto e tem palmeira
 const FORA_ATE = 235;
+const LONGE_DO_VIADUTO = 9; //      m: plantada mais perto, a copa entraria por cima da mureta
 const PLANTAS_DO_TRECHO = ['copa', 'palmeira', 'moita', 'mata']; // na ordem do exporta_o_trecho.py
 const PALMEIRAS_DO_SHOPPING = [17430, 18420]; // m: ali os canteiros são de palmeira alta
 const CASA = 15; //                 m da grade do plantio fora da rua
@@ -77,7 +78,8 @@ export function criarPlantio({ avenida, coisas, trecho }, regiao, corte, sombraL
       const beiras = corte.medirBeiras(s);
       [-1, 1].forEach((lado) => {
         const beira = lado < 0 ? beiras.esquerda : beiras.direita;
-        for (let longe = 5; longe < FORA_ATE; longe += CASA / Math.sqrt(densidade)) {
+        const comeca = corte.medirTrecho(s) > 0 && corte.lerPonte(s) > 0.05 ? LONGE_DO_VIADUTO : 5;
+        for (let longe = comeca; longe < FORA_ATE; longe += CASA / Math.sqrt(densidade)) {
           const lugar = tentarFora(s + (sorteio() - 0.5) * CASA, beira + lado * (longe + sorteio() * CASA * 0.8), sorteio);
           if (lugar) lugares.push(lugar);
         }

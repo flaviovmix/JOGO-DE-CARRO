@@ -3,6 +3,7 @@ import { criarGrama } from '../cenario/grama.js';
 import { criarObstaculos } from '../pista/obstaculos.js';
 import { mostrarNoReflexo, NO_REFLEXO } from '../imagem/espelho.js';
 import { criarBairro } from './bairro.js';
+import { criarFrota } from './carro-de-rua.js';
 import { criarEstacoes } from './brt.js';
 import { criarChaoVistoDeCima } from './chao-visto-de-cima.js';
 import { criarLampadas } from './lampadas.js';
@@ -37,15 +38,16 @@ export function criarCenarioDaAvenida({ cena, renderer, lugar, clima, perfil, gr
   const pintura = criarPinturaDaRua(dados, corte, grao, sombraLarga);
   const terreno = criarTerrenoDaAvenida(dados, regiao, corte, grao, sombraLarga);
   const luz = { sombraLarga, clima };
-  const transito = criarTransito(corte, luz, perfil);
-  const trecho = criarTrecho(dados, corte, { grao, sombraLarga, clima, perfil, rua, pecasDoCarro: transito.carro });
+  const frota = criarFrota(sombraLarga, clima);
+  const transito = criarTransito(corte, luz, perfil, frota);
+  const trecho = criarTrecho(dados, corte, { grao, sombraLarga, clima, perfil, rua, frota });
   const mobiliario = criarMobiliario(dados, corte, luz, trecho.temAgulha);
   const lampadas = criarLampadas(mobiliario.listarPostes, corte);
   const estacoes = criarEstacoes(dados, corte, luz);
   const marcos = criarMarcos(dados, corte, mobiliario.materiais.abrigo, clima);
   const pedestres = criarPedestres(dados, corte, sombraLarga, { densidade: perfil.densidadeDaGente });
   const plantio = criarPlantio(dados, regiao, corte, sombraLarga, { densidade: perfil.densidadeDasPlantas, temAgulha: trecho.temAgulha });
-  const bairro = criarBairro(dados, corte, grao, sombraLarga, transito.carro);
+  const bairro = criarBairro(dados, corte, grao, sombraLarga, frota);
   const tuneis = criarTuneis(dados, regiao, corte, { terreno: terreno.material, concreto: rua.concreto, luzDoTunel, grao, sombraLarga });
   const [passarelas, postos, muros, metro] = [criarPassarelas(dados, corte, rua.concreto), criarPostos(dados, corte, luz), criarMuros(dados, corte, rua.concreto), criarTetoDoMetro(dados, corte, sombraLarga)];
   const predios = criarPredios(dados, corte, regiao, { grao, ...luz });
@@ -132,7 +134,7 @@ export function criarCenarioDaAvenida({ cena, renderer, lugar, clima, perfil, gr
   }
 
   function aplicar(ligados) {
-    [pedacos, transito, grama].forEach((peca) => peca.aplicar(ligados));
+    [pedacos, transito, trecho, grama].forEach((peca) => peca.aplicar(ligados));
   }
 
   function juntarQuemFazSombra(centro) {

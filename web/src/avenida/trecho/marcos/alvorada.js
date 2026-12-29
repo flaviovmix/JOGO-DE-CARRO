@@ -28,6 +28,7 @@ const FILAS = [
   { d: 95.2, de: 16610, ate: 16900, cheia: 0.5, sentido: 1 }, { d: 107, de: 16615, ate: 16900, cheia: 0.45, sentido: -1 }, { d: 119, de: 16620, ate: 16895, cheia: 0.45, sentido: 1 },
   { d: 142.5, de: 16650, ate: 16870, cheia: 0.55, sentido: -1 }, { d: 158, de: 16680, ate: 16840, cheia: 0.6, sentido: 1 }, { d: 163, de: 16680, ate: 16850, cheia: 0.5, sentido: 1 }, { d: 197, de: 16700, ate: 16830, cheia: 0.7, sentido: 1 },
   { d: 202, de: 16700, ate: 16830, cheia: 0.6, sentido: 1 }, { d: 227, de: 16720, ate: 16805, cheia: 0.7, sentido: 1 }, { d: 58, de: 16590, ate: 16660, cheia: 0.8, sentido: 1 }, { d: 66, de: 16595, ate: 16665, cheia: 0.7, sentido: 1 },
+  { d: 51, de: 16702, ate: 16784, cheia: 0.65, sentido: 1 }, { d: 59, de: 16700, ate: 16788, cheia: 0.75, sentido: 1 }, { d: 67, de: 16700, ate: 16788, cheia: 0.6, sentido: 1 },
   { d: 58, de: 16825, ate: 16880, cheia: 0.8, sentido: 1 }, { d: 66, de: 16820, ate: 16880, cheia: 0.7, sentido: 1 },
 ];
 const VAGA_DO_ONIBUS = 14.5;

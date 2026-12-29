@@ -1,8 +1,8 @@
-import { Color, Group, InstancedMesh, Object3D } from 'three';
+import { Object3D } from 'three';
 import { emMetros } from '../coisas-do-mapa.js';
+import { criarFrotaAndando } from '../frota-andando.js';
 import { criarSorteio } from '../repetir.js';
 
-const CORES = [0xf0f1f1, 0xf0f1f1, 0xc9cdd0, 0xb4b9bd, 0x8f9498, 0x24262a, 0x34383d, 0xe8a91c, 0x7a1519, 0x1d3f6b]; // o amarelo é o táxi
 const METROS_POR_CARRO = 46;
 const ALCANCE = 950; // m do jogador: mais longe que isso ninguém anda
 const VELOCIDADE = [11, 19];
@@ -10,18 +10,13 @@ const FAIXA = 3.4;
 const ACIMA = 0.03;
 
 /** Os carros das outras ruas do trecho: a Ayrton Senna por baixo do viaduto, a Luís Carlos Prestes, as alças. */
-export function criarTransitoDoTrecho({ trecho }, nivel, pecasDoCarro, { carrosNoTransito }) {
+export function criarTransitoDoTrecho({ trecho }, nivel, frota, { carrosNoTransito }) {
   const sorteio = criarSorteio(911);
   const rotas = trecho.rotas.map(({ p, l, f }) => medirRota(emMetros(p), Math.max(1, Math.min(f, Math.floor((l / 10 - 0.6) / FAIXA)))));
   const metros = rotas.reduce((soma, { comprimento, faixas }) => soma + comprimento * faixas, 0);
   const quantos = Math.min(Math.round(metros / METROS_POR_CARRO), carrosNoTransito);
   const carros = Array.from({ length: quantos }, () => nascer(rotas, metros, sorteio));
-  const malhas = pecasDoCarro.map(([geometria, material]) => new InstancedMesh(geometria, material, quantos));
-  const cor = new Color();
-  carros.forEach((_, i) => malhas[0].setColorAt(i, cor.setHex(CORES[Math.floor(sorteio() * CORES.length)])));
-  malhas.forEach((malha) => { malha.frustumCulled = false; malha.castShadow = true; });
-  const grupo = new Group();
-  grupo.add(...malhas);
+  const { grupo, pousar, atualizar, aplicar } = criarFrotaAndando(frota, quantos, sorteio);
   const boneco = new Object3D();
   const meio = (trecho.de + trecho.ate) / 2;
 
@@ -34,12 +29,12 @@ export function criarTransitoDoTrecho({ trecho }, nivel, pecasDoCarro, { carrosN
       boneco.position.set(x, nivel + ACIMA, z);
       boneco.rotation.y = -rumo;
       boneco.updateMatrix();
-      malhas.forEach((malha) => malha.setMatrixAt(i, boneco.matrix));
+      pousar(i, boneco.matrix);
     });
-    malhas.forEach((malha) => { malha.instanceMatrix.needsUpdate = true; });
+    atualizar();
   }
 
-  return { grupo, animar };
+  return { grupo, animar, aplicar };
 }
 
 function nascer(rotas, metros, sorteio) {

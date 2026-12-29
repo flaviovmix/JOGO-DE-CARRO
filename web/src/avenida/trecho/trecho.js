@@ -19,7 +19,7 @@ const ABAIXO_DA_RUA = 0.06; // o mesmo do corte.js
  * O trecho do BarraShopping com o detalhe todo, do Info Barra (km 15,3) à estação Riviera (km 19,3). Quem sabe onde cada
  * coisa fica é o trecho.json; aqui se junta quem monta cada parte. Fora do trecho nada disto aparece.
  */
-export function criarTrecho(dados, corte, { grao, sombraLarga, clima, perfil, rua, pecasDoCarro }) {
+export function criarTrecho(dados, corte, { grao, sombraLarga, clima, perfil, rua, frota }) {
   const { trecho } = dados;
   const nivel = corte.lerChao((trecho.de + trecho.ate) / 2) - ABAIXO_DA_RUA;
   const material = criarMaterialDaObra(grao, sombraLarga, nivel, clima.janelas);
@@ -27,8 +27,8 @@ export function criarTrecho(dados, corte, { grao, sombraLarga, clima, perfil, ru
   const agulhas = criarAgulhas(dados, corte, rua.material);
   const construcoes = criarConstrucoes(dados, corte, nivel, material, sombraLarga, clima);
   const grades = criarGradesECancelas(dados, nivel, material);
-  const carros = criarCarrosParados(dados, nivel, pecasDoCarro, perfil);
-  const transito = criarTransitoDoTrecho(dados, nivel, pecasDoCarro, perfil);
+  const carros = criarCarrosParados(dados, nivel, frota, perfil);
+  const transito = criarTransitoDoTrecho(dados, nivel, frota, perfil);
   const montarOnibus = criarOnibusParados(nivel, material, corte);
   const poste = criarPosteDePatio(sombraLarga, clima);
 
@@ -50,13 +50,13 @@ export function criarTrecho(dados, corte, { grao, sombraLarga, clima, perfil, ru
   /** Uma amostra de cada material, pra placa montar os programas no carregamento e não no meio da avenida. */
   function mostrarMateriais() {
     const cisco = criarCaixa(0.01, 0.01, 0.01, [0, -400, 0]);
-    return [...[material, chao.material, construcoes.material].map((um) => new Mesh(cisco, um)), ...repetir([[cisco, material]], [{ x: 0, y: 0, z: 0 }])];
+    return [...[material, chao.material, construcoes.material].map((um) => new Mesh(cisco, um)), ...repetir([[cisco, material]], [{ x: 0, y: 0, z: 0 }]), ...repetir([[frota.modelos[0].longe, frota.material]], [{ x: 0, y: -400, z: 0, cor: 0xffffff }])];
   }
 
   return {
     nivel, chao: soAqui(chao.montar), agulhas: soAqui(agulhas.montar),
     oficinas: [construcoes.montar, grades.montar, carros.montar, montarOnibus, montarPostes].map(soAqui),
-    acompanhar: carros.acompanhar, animar: transito.animar, transito: transito.grupo, mostrarMateriais, listarPostes, paredes: listarParedesDoTrecho(dados, corte), temAgulha: agulhas.temAgulha,
+    acompanhar: carros.acompanhar, animar: transito.animar, aplicar: transito.aplicar, transito: transito.grupo, mostrarMateriais, listarPostes, paredes: listarParedesDoTrecho(dados, corte), temAgulha: agulhas.temAgulha,
   };
 }
 

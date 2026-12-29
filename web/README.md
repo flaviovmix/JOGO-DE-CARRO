@@ -42,6 +42,7 @@ No endereço:
 | Pasta | O que é |
 |---|---|
 | `src/avenida/` | a avenida: o corte da rua, prédios, BRT, plantas, trânsito, gente, túneis, montada por pedaços de 240 m |
+| `src/avenida/trecho/` | o trecho do BarraShopping no detalhe: o chão, as vagas, as construções (`receitas.js` diz como é cada prédio) e os marcos |
 | `src/pistas/`, `src/pista/`, `src/cenario/` | a pista de teste: a descrição dela, o traçado e o cenário |
 | `src/direcao/` | a física, os números do carro (`numeros-do-carro.js`), os controles, a câmera e o piloto de teste |
 | `src/carro/` | o carro, feito em código |
@@ -66,7 +67,8 @@ python -I -X utf8 pecas/avenida/baixa_a_regiao.py        o relevo, as lagoas e a
 python -I -X utf8 pecas/avenida/baixa_os_marcos.py       os shoppings e os mercados
 python -I -X utf8 pecas/avenida/baixa_os_predios.py      prédios, postos, passarelas, muros
 python -I -X utf8 pecas/avenida/baixa_as_ruas.py         as ruas do bairro e os picos
-python -I -X utf8 pecas/avenida/exporta_pra_web.py       junta tudo em web/dados/avenida (1 minuto)
+python -I -X utf8 pecas/avenida/baixa_o_trecho_do_shopping.py   tudo o que o mapa tem do Info Barra à Riviera
+python -I -X utf8 pecas/avenida/exporta_pra_web.py       junta tudo em web/dados/avenida (2 minutos)
 ```
 
 ## Provas
@@ -86,6 +88,7 @@ As que abrem, uma de cada vez, com o servidor ligado:
 node qa/telas.cjs <pasta> [tela] [busca]   menu, correndo e pausa; confere botão fora da tela ou pequeno
 node qa/efeitos.cjs <pasta> [clima]        cada efeito desligado e ligado, no mesmo lugar
 node qa/olha.cjs <pasta> <metros:graus:altura,...> [busca]   a rua sem o carro, como no Street View
+node qa/estaciona.cjs <pasta> [busca]      entra dirigindo no estacionamento do BarraShopping e bate na grade
 node qa/chegada.cjs <pasta> [busca]        do Jardim Oceânico ao Joá: cronômetro, aviso, recorde
 node qa/joga.cjs [tela] [busca]            joga pelo teclado
 node qa/toque.cjs [celular|empe]           joga com dois dedos

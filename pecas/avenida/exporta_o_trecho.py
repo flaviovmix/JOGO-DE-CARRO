@@ -29,6 +29,7 @@ FORA_DO_JOGO = ("w430893901", "w259239729", "w465468631", "w430893882", "w430893
                 "r1965132-0")       # o terreno vazio, as estações do BRT e o Barra Garden, que o mapa tem duas vezes
 A_CADA_ARVORE_DE_PATIO = 14.0       # m
 ENTRE_POSTES_DE_PATIO = 33.0        # m
+LONGE_DA_ZEBRA = 2.4                # m: na faixa de pedestre a guia é rebaixada
 METROS_DO_PEDACO = 240              # os mesmos pedaços que o jogo monta e desmonta
 PLANTA = {"copa": 0, "palmeira": 1, "moita": 2, "mata": 3}
 
@@ -142,7 +143,7 @@ class MapaDoChao:
         colunas, linhas = np.ceil(cantos.max(axis=0) - self.origem).astype(int)
         self.imagem = Image.new("L", (int(colunas), int(linhas)), 0)
         self.lapis = ImageDraw.Draw(self.imagem)
-        self.valores = None
+        self.valores = self.zebras = None
 
     def pronto(self):
         self.valores = np.asarray(self.imagem)
@@ -184,7 +185,7 @@ def desenha_o_chao(lugares, areas, vias, predios):
 
 def as_guias(lugares, mapa, areas, vias):
     """O meio-fio: na beira de toda grama que encosta em asfalto e na beira das ruas. Onde outra via entra, ele abre."""
-    guias = []
+    guias, mapa.zebras = [], np.vstack([pontos for via, pontos in vias if nome_da_via(via) == "zebra"])
     for area in areas:
         if area.tipo in ("grama", "jardim", "praca") and len(area.contorno) > 2:
             guias += guias_da_linha(lugares, mapa, np.vstack((area.contorno, area.contorno[:1])), 1.6, ("asfalto",))
@@ -214,6 +215,7 @@ def guias_da_linha(lugares, mapa, linha, longe, encostam, so_deste_lado=0):
     serve = np.zeros(len(pontos), dtype=bool)
     for sinal in (so_deste_lado,) if so_deste_lado else (-1, 1):
         serve |= np.isin(mapa.le(ao_lado(pontos, sinal * longe)), procurados)
+    serve &= np.array([np.hypot(*(mapa.zebras - ponto).T).min() > LONGE_DA_ZEBRA for ponto in pontos])
     linhas, _, d = lugares.de(pontos)
     serve &= (d < lugares.bordas[linhas, 0] - 0.3) | (d > lugares.bordas[linhas, 1] + 0.3)
     mudancas = np.flatnonzero(np.diff(np.concatenate(([0], serve.astype(int), [0]))))
@@ -281,6 +283,9 @@ def as_plantas(lugares, mapa, trecho, fileiras):
     fora_da_avenida = (d < lugares.bordas[linhas, 0] - 0.5) | (d > lugares.bordas[linhas, 1] + 0.5)
     solto = np.array([planta[3] >= 0.8 for planta in plantas])      # a do pátio nasce na ponta da vaga; as outras, só fora do asfalto
     fora_da_avenida &= ~solto | (mapa.le(pontos) != TIPOS_DO_CHAO.index("asfalto"))
+    # Ao lado do viaduto a copa entraria por cima da mureta.
+    no_alto = lugares.avenida.pista.meio[linhas, 2] - lugares.avenida.chao[linhas] > 1.5
+    fora_da_avenida &= ~no_alto | (d < lugares.bordas[linhas, 0] - 6.5) | (d > lugares.bordas[linhas, 1] + 6.5)
     serve = fora_da_avenida & (s > DE) & (s < ATE) & (np.abs(d) < LADO_ATE) & ~np.isin(mapa.le(pontos), [TIPOS_DO_CHAO.index("predio"), TIPOS_DO_CHAO.index("agua")])
     return [[*dm(plantas[i][:2]), PLANTA[plantas[i][2]], round(plantas[i][3] * 100)] for i in np.flatnonzero(serve)]
 

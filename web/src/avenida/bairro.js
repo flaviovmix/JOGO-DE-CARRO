@@ -9,7 +9,7 @@ const CORES_DE_CARRO = [0xd9dbdc, 0xe9eaea, 0x8f9498, 0x1b1d20, 0x34383d, 0x6b15
 const CARROS_POR_PATIO = 220;
 
 /** As ruas do bairro e os estacionamentos com carro parado, tudo no lugar do mapa. */
-export function criarBairro({ ruas, coisas }, corte, grao, sombraLarga, pecasDoCarro) {
+export function criarBairro({ ruas, coisas }, corte, grao, sombraLarga, { modelos, material: materialDoCarro }) {
   const material = vestirDeSol(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), sombraLarga, {
     nome: 'rua-do-bairro', uniformes: { uRelevo: { value: grao } },
     declaraNoVertice: 'attribute vec3 rua;\nvarying vec3 vRua;', vertice: [['#include <begin_vertex>', '#include <begin_vertex>\nvRua = rua;']],
@@ -25,7 +25,7 @@ export function criarBairro({ ruas, coisas }, corte, grao, sombraLarga, pecasDoC
     if (montagem.isVazia()) return null;
     const malha = new Mesh(montagem.terminar(), material);
     malha.receiveShadow = true;
-    return [malha, ...repetir(pecasDoCarro.slice(0, 3), carros)];
+    return [malha, ...modelos.flatMap(({ longe }, m) => repetir([[longe, materialDoCarro]], carros.filter((_, i) => i % modelos.length === m)))];
   }
 
   function lerAltura(x, z, dica) {
