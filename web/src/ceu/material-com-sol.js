@@ -1,8 +1,9 @@
 /**
  * Ensina um material do three a receber a sombra larga (a das árvores, da pista inteira) e deixa cada
  * dono acrescentar os pedaços dele. `trocas` é uma lista de [marca do three, código que entra no lugar].
+ * `sombra` é a conta de quanto sol chega ali; a parede de prédio tem a dela, senão leria a sombra dela mesma.
  */
-export function vestirDeSol(material, sombraLarga, { nome, vertice = [], fragmento = [], uniformes = {}, declaraNoVertice = '', declaraNoFragmento = '' }) {
+export function vestirDeSol(material, sombraLarga, { nome, vertice = [], fragmento = [], uniformes = {}, declaraNoVertice = '', declaraNoFragmento = '', sombra = 'lerSombraLarga(vMundo, ALTURA_DO_CHAO)' }) {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, sombraLarga.uniformes, uniformes);
     shader.vertexShader = trocar(shader.vertexShader, [
@@ -12,7 +13,7 @@ export function vestirDeSol(material, sombraLarga, { nome, vertice = [], fragmen
     ]);
     shader.fragmentShader = trocar(shader.fragmentShader, [
       ['#include <common>', `#include <common>\nvarying vec3 vMundo;\n${LER_SOMBRA_LARGA}\n${declaraNoFragmento}`],
-      ['#include <lights_fragment_end>', `#include <lights_fragment_end>\n${APAGAR_O_SOL}`],
+      ['#include <lights_fragment_end>', `#include <lights_fragment_end>\n${apagarOSol(sombra)}`],
       ...fragmento,
     ]);
   };
@@ -50,11 +51,11 @@ float lerSombraLarga(vec3 lugar, float alturaDoChao) {
 }
 `;
 
-const APAGAR_O_SOL = /* glsl */`
+const apagarOSol = (sombra) => /* glsl */`
 #ifndef ALTURA_DO_CHAO
 #define ALTURA_DO_CHAO vMundo.y
 #endif
-float solQueChega = lerSombraLarga(vMundo, ALTURA_DO_CHAO);
+float solQueChega = ${sombra};
 reflectedLight.directDiffuse *= solQueChega;
 reflectedLight.directSpecular *= solQueChega;
 `;

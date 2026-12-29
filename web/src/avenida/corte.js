@@ -5,6 +5,7 @@ const NA_FAIXA_DO_MEIO = 0.05; //        m: tira mais estreita que isso não exi
 const CHAO_ABAIXO_DA_RUA = 0.06;
 const RELEVO_COMECA = 65; //             m depois da calçada: até ali o chão é rente à rua (as ruas do bairro)
 const RELEVO_INTEIRO = 160;
+const MORRO_CHEGA_EM = 130; //           m antes da boca do túnel em que a encosta vai fechando até a rua
 
 /**
  * O corte atravessado da avenida: em cada ponto do percurso, as treze tiras de uma calçada à outra
@@ -78,11 +79,19 @@ export function criarCorte({ avenida, lerTabela }, regiao) {
     return tabela[i] + (tabela[i + 1] - tabela[i]) * (onde - i);
   }
 
+  /** 0 longe, 1 na boca do túnel: ali o morro começa logo depois da calçada. */
+  function medirChegadaDoMorro(s) {
+    const ateABoca = Math.min(...avenida.tuneis.map(({ de, ate }) => Math.abs((de === 0 ? ate : de) * avenida.passo - s)));
+    return 1 - subirSuave(0, MORRO_CHEGA_EM, ateABoca);
+  }
+
   /** O chão depois da calçada: rente à rua até onde vão as ruas do bairro, e daí o relevo de verdade. */
   function lerAlturaDeFora(x, z, s, d) {
     const beiras = medirBeiras(s);
     const depoisDaCalcada = d < 0 ? beiras.esquerda - d : d - beiras.direita;
-    const quantoDeRelevo = Math.max(subirSuave(RELEVO_COMECA, RELEVO_INTEIRO, depoisDaCalcada), Math.min(1, lerNoPonto(ponte, s)));
+    const morro = medirChegadaDoMorro(s);
+    const [comeca, acaba] = [RELEVO_COMECA + (3 - RELEVO_COMECA) * morro, RELEVO_INTEIRO + (34 - RELEVO_INTEIRO) * morro];
+    const quantoDeRelevo = Math.max(subirSuave(comeca, acaba, depoisDaCalcada), Math.min(1, lerNoPonto(ponte, s)));
     const rua = lerNoPonto(chao, s) - CHAO_ABAIXO_DA_RUA;
     return quantoDeRelevo > 0 ? rua + (regiao.lerAltura(x, z) - rua) * quantoDeRelevo : rua;
   }

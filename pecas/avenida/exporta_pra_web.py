@@ -24,7 +24,7 @@ AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI.parent))
 sys.path.insert(0, str(AQUI))
 from perfil_da_avenida import monta_o_perfil  # noqa: E402
-from predios_da_avenida import bordas_da_rua, lugar_na_avenida, o_recheio, os_do_mapa  # noqa: E402
+from predios_da_avenida import bordas_da_rua, lugar_na_avenida, o_recheio, os_do_mapa, os_dos_marcos  # noqa: E402
 from relevo_da_regiao import TIPOS, monta_a_regiao  # noqa: E402
 from tracado_da_avenida import DADOS, monta_a_avenida  # noqa: E402
 from vizinhas_da_avenida import acha_a_vizinhanca  # noqa: E402
@@ -241,6 +241,8 @@ def main():
     levanta_os_picos(avenida, regiao.altura)
     ruas = ruas_do_bairro(avenida, perfil)
     predios = os_do_mapa(avenida, perfil)
+    marcos = marcos_da_avenida(avenida)
+    predios += os_dos_marcos(avenida, marcos, predios)
     coisas = coisas_do_mapa(avenida, perfil)
     ocupado = [np.array(c["pontos"]).reshape(-1, 2) / 10 for c in coisas["estacionamentos"] + coisas["postos"] if len(c["pontos"]) >= 6]
     recheio = o_recheio(avenida, perfil, regiao, le("ruas.json"), predios, ocupado)
@@ -252,7 +254,7 @@ def main():
     relevo = np.clip(regiao.altura.valores[::SALTO_DO_RELEVO, ::SALTO_DO_RELEVO] * 10, -32000, 32000)
     (SAIDA / "relevo.bin").write_bytes(np.round(relevo).astype(np.int16).tobytes())
     pinta_a_cidade(regiao, predios + recheio, ruas).save(SAIDA / "cobertura.png", optimize=True)
-    descricao = descreve(avenida, perfil, tabelas, regiao, marcos_da_avenida(avenida))
+    descricao = descreve(avenida, perfil, tabelas, regiao, marcos)
     descricao["contagem"] = {"prediosDoMapa": len(predios), "alturaEstimada": estimados, "recheio": len(recheio)}
     grava("avenida.json", descricao)
     grava("predios.json", [predio_na_web(predio) for predio in predios + recheio])

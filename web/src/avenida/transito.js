@@ -10,6 +10,8 @@ const FILEIRAS = [
   { tira: 'lateral-sentido-recreio', sentido: -1, faixas: 2, velocidade: [9, 14] },
   { tira: 'lateral-sentido-barra', sentido: 1, faixas: 2, velocidade: [9, 14] },
 ];
+const FAROL = [1, 0.97, 0.9];
+const LANTERNA = [0.75, 0.03, 0.03];
 const CORREDORES = [{ tira: 'brt-sentido-barra', sentido: 1 }, { tira: 'brt-sentido-recreio', sentido: -1 }];
 
 /** Carros nas pistas vizinhas e ônibus do BRT no corredor. Não entram na pista do jogo e não batem em ninguém. */
@@ -74,14 +76,15 @@ function montarPecas() {
     carro: [
       [criarLatariaComum(), new MeshStandardMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0.15 })],
       [criarVidrosComuns(), vidro],
-      [juntar([-0.72, 0.72].flatMap((x) => [-1.3, 1.25].map((z) => new CylinderGeometry(0.31, 0.31, 0.2, 14).rotateZ(Math.PI / 2).translate(x, 0.31, z)))), pneu],
+      [juntar([-0.76, 0.76].flatMap((x) => [-1.28, 1.27].map((z) => new CylinderGeometry(0.335, 0.335, 0.24, 18).rotateZ(Math.PI / 2).translate(x, 0.335, z)))), pneu],
       [criarLuzesComuns(), luzes],
     ],
     onibus: [
       [juntar([criarCaixa(2.5, 2.35, 9.2, [0, 1.75, -4.9]), criarCaixa(2.5, 2.35, 6.8, [0, 1.75, 4.6])]), new MeshStandardMaterial({ color: 0xe3a008, roughness: 0.4 })],
-      [juntar([criarCaixa(2.52, 0.95, 9.0, [0, 2.2, -4.9]), criarCaixa(2.52, 0.95, 6.4, [0, 2.2, 4.6]), criarCaixa(2.3, 1.3, 0.06, [0, 2.05, -9.52])]), vidro],
-      [juntar([criarCaixa(2.4, 2.3, 1.7, [0, 1.75, 0.45]), criarCaixa(2.52, 0.5, 9.1, [0, 0.62, -4.9]), criarCaixa(2.52, 0.5, 6.7, [0, 0.62, 4.6]), criarCaixa(1.9, 0.25, 12, [0, 3.03, -1])]), new MeshStandardMaterial({ color: 0x7c8287, roughness: 0.7 })],
+      [juntar([criarCaixa(2.52, 0.95, 9.0, [0, 2.2, -4.9]), criarCaixa(2.52, 0.95, 6.4, [0, 2.2, 4.6]), criarCaixa(2.3, 1.35, 0.08, [0, 2.0, -9.5]), criarCaixa(2.1, 1.0, 0.08, [0, 2.15, 8.0])]), vidro],
+      [juntar([criarCaixa(2.4, 2.3, 1.7, [0, 1.75, 0.45]), criarCaixa(2.52, 0.5, 9.1, [0, 0.62, -4.9]), criarCaixa(2.52, 0.5, 6.7, [0, 0.62, 4.6]), criarCaixa(1.9, 0.25, 12, [0, 3.03, -1]), criarCaixa(2.4, 0.42, 0.1, [0, 0.72, -9.5]), criarCaixa(2.4, 0.5, 0.1, [0, 0.75, 8.0])]), new MeshStandardMaterial({ color: 0x7c8287, roughness: 0.7 })],
       [juntar([-1.1, 1.1].flatMap((x) => [-7.4, -1.4, 5.8].map((z) => new CylinderGeometry(0.5, 0.5, 0.28, 16).rotateZ(Math.PI / 2).translate(x, 0.5, z)))), pneu],
+      [criarLuzesDoOnibus(), luzes],
     ],
   };
 }
@@ -93,30 +96,41 @@ function criarLatariaComum() {
       { z: 0.9, y: 0.6, largura: 0.86, altura: 0.34, quina: 6 }, { z: 1.92, y: 0.62, largura: 0.84, altura: 0.36, quina: 6 }, { z: 2.04, y: 0.6, largura: 0.76, altura: 0.3, quina: 5 },
     ]),
     criarCasco([
-      { z: -0.95, y: 0.95, largura: 0.66, altura: 0.06, quina: 5 }, { z: -0.25, y: 1.12, largura: 0.62, altura: 0.32, quina: 5 },
-      { z: 0.9, y: 1.12, largura: 0.62, altura: 0.34, quina: 5 }, { z: 1.7, y: 1.0, largura: 0.64, altura: 0.16, quina: 5 },
+      { z: -1.0, y: 0.92, largura: 0.72, altura: 0.06, quina: 6 }, { z: -0.3, y: 1.14, largura: 0.66, altura: 0.32, quina: 6 }, { z: 0.35, y: 1.17, largura: 0.66, altura: 0.36, quina: 6 },
+      { z: 1.15, y: 1.15, largura: 0.65, altura: 0.34, quina: 6 }, { z: 1.86, y: 0.98, largura: 0.68, altura: 0.12, quina: 6 },
     ]),
   ]);
 }
 
 function criarVidrosComuns() {
   return criarCasco([
-    { z: -0.99, y: 0.96, largura: 0.63, altura: 0.05, quina: 5 }, { z: -0.3, y: 1.1, largura: 0.655, altura: 0.25, quina: 6 },
-    { z: 0.9, y: 1.1, largura: 0.655, altura: 0.26, quina: 6 }, { z: 1.76, y: 0.99, largura: 0.6, altura: 0.12, quina: 5 },
+    { z: -1.03, y: 0.94, largura: 0.66, altura: 0.05, quina: 6 }, { z: -0.36, y: 1.13, largura: 0.685, altura: 0.27, quina: 7 }, { z: 0.35, y: 1.15, largura: 0.685, altura: 0.29, quina: 7 },
+    { z: 1.15, y: 1.13, largura: 0.675, altura: 0.27, quina: 7 }, { z: 1.9, y: 0.98, largura: 0.62, altura: 0.09, quina: 6 },
   ]);
 }
 
 function criarLuzesComuns() {
-  const pintar = (geometria, [r, g, b]) => {
-    const comCor = geometria.toNonIndexed();
-    comCor.setAttribute('color', new BufferAttribute(new Float32Array(Array.from({ length: comCor.attributes.position.count }, () => [r, g, b]).flat()), 3));
-    return comCor;
-  };
-  const pecas = [-0.6, 0.6].flatMap((x) => [
-    pintar(new BoxGeometry(0.3, 0.12, 0.06).translate(x, 0.62, -1.99), [1, 0.97, 0.9]),
-    pintar(new BoxGeometry(0.26, 0.16, 0.06).translate(x, 0.72, 1.99), [0.75, 0.03, 0.03]),
+  return juntarComCor([-0.6, 0.6].flatMap((x) => [
+    pintarPeca(new BoxGeometry(0.3, 0.12, 0.06).translate(x, 0.62, -1.99), FAROL),
+    pintarPeca(new BoxGeometry(0.26, 0.16, 0.06).translate(x, 0.72, 1.99), LANTERNA),
+  ]));
+}
+
+/** Farol, lanterna e o painel de destino em cima do para-brisa. */
+function criarLuzesDoOnibus() {
+  return juntarComCor([
+    ...[-0.92, 0.92].flatMap((x) => [
+      pintarPeca(new BoxGeometry(0.36, 0.2, 0.06).translate(x, 0.95, -9.54), FAROL),
+      pintarPeca(new BoxGeometry(0.2, 0.55, 0.06).translate(x * 1.18, 1.4, 8.04), LANTERNA),
+    ]),
+    pintarPeca(new BoxGeometry(1.7, 0.24, 0.06).translate(0, 2.8, -9.53), [1, 0.55, 0.08]),
   ]);
-  return juntarComCor(pecas);
+}
+
+function pintarPeca(geometria, [r, g, b]) {
+  const comCor = geometria.toNonIndexed();
+  comCor.setAttribute('color', new BufferAttribute(new Float32Array(Array.from({ length: comCor.attributes.position.count }, () => [r, g, b]).flat()), 3));
+  return comCor;
 }
 
 function juntarComCor(pecas) {

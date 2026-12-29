@@ -1,5 +1,6 @@
 import { Mesh, MeshStandardMaterial, ShapeUtils, Vector2 } from 'three';
 import { vestirDeSol } from '../ceu/material-com-sol.js';
+import { acharRumoMaisComprido, emMetros, repartirPorPedaco } from './coisas-do-mapa.js';
 import { criarMontagem } from './montagem.js';
 import { criarSorteio, repetir } from './repetir.js';
 
@@ -14,8 +15,8 @@ export function criarBairro({ ruas, coisas }, corte, grao, sombraLarga, pecasDoC
     declaraNoVertice: 'attribute vec3 rua;\nvarying vec3 vRua;', vertice: [['#include <begin_vertex>', '#include <begin_vertex>\nvRua = rua;']],
     declaraNoFragmento: 'varying vec3 vRua;\nuniform sampler2D uRelevo;', fragmento: [['#include <map_fragment>', COR]],
   });
-  const porPedaco = repartir(ruas.map(({ l, p }) => ({ largura: l, pontos: emPares(p) })), corte.regua);
-  const patios = repartir(coisas.estacionamentos.filter(({ pontos }) => pontos.length >= 8).map(({ pontos }) => ({ pontos: emPares(pontos) })), corte.regua);
+  const porPedaco = repartirPorPedaco(ruas.map(({ l, p }) => ({ largura: l, pontos: emMetros(p) })), corte.regua);
+  const patios = repartirPorPedaco(coisas.estacionamentos.filter(({ pontos }) => pontos.length >= 8).map(({ pontos }) => ({ pontos: emMetros(pontos) })), corte.regua);
 
   function montar({ origem, numero }) {
     const montagem = criarMontagem({ position: 3, normal: 3, rua: 3 });
@@ -75,31 +76,6 @@ export function criarBairro({ ruas, coisas }, corte, grao, sombraLarga, pecasDoC
   }
 
   return { montar };
-}
-
-function emPares(decimetros) {
-  return Array.from({ length: decimetros.length / 2 }, (_, i) => new Vector2(decimetros[i * 2] / 10, decimetros[i * 2 + 1] / 10));
-}
-
-/** Cada coisa vai pro pedaço da avenida (240 m) em que cai o meio dela. */
-function repartir(lista, regua) {
-  const porPedaco = new Map();
-  lista.forEach((coisa) => {
-    const meio = coisa.pontos[coisa.pontos.length >> 1];
-    const numero = Math.floor(regua.localizar(meio.x, meio.y).indice / 120);
-    porPedaco.set(numero, [...(porPedaco.get(numero) ?? []), coisa]);
-  });
-  return porPedaco;
-}
-
-function acharRumoMaisComprido(cantos) {
-  let [maior, rumo] = [0, 0];
-  cantos.forEach((a, i) => {
-    const b = cantos[(i + 1) % cantos.length];
-    const tamanho = a.distanceTo(b);
-    if (tamanho > maior) [maior, rumo] = [tamanho, Math.atan2(b.y - a.y, b.x - a.x)];
-  });
-  return rumo;
 }
 
 function isDentro(ponto, cantos) {

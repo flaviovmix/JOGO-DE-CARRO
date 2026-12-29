@@ -31,6 +31,8 @@ RECHEIO_ATE = 470.0                 # m do meio da pista
 RECHEIO_A_CADA = {"recreio": 34.0, "barra": 62.0, "oceanico": 30.0}
 LONGE_DE_OUTRO_PREDIO = {"recreio": 13.0, "barra": 34.0, "oceanico": 12.0}      # m entre as beiras
 LONGE_DA_RUA = 9.0                  # m do meio da rua até a beira do prédio de recheio
+ANDARES_DE_TORRE = 7                # loja, casa e galpão não passam disso: mais alto, é torre ou escritório
+ALTURA_DO_MARCO = {"shopping": 14.4, "mercado": 9.6}      # m, quando o mapa não tem o prédio do lugar
 
 NAO_E_PREDIO = ("no", "ruins", "construction")
 BAIXOS = {"house": (1, 3), "semidetached_house": (2, 3), "detached": (2, 3), "school": (2, 4), "kindergarten": (1, 2),
@@ -128,14 +130,34 @@ def predio_do_mapa(predio, contorno, km, lado):
     andares, jeito = andares_estimados(tipo, nome, area, km, lado, sorteio)
     if "concrete" in marcas.get("building:material", ""):
         jeito = "concreto"
-    altura, do_mapa = numero_da_marca(marcas.get("height")), True
+    altura, andares_do_mapa = numero_da_marca(marcas.get("height")), numero_da_marca(marcas.get("building:levels"))
+    jeito = jeito_pela_altura(jeito, altura / ANDAR if altura else andares_do_mapa or 0, sorteio)
     if not altura:
-        andares_do_mapa = numero_da_marca(marcas.get("building:levels"))
-        do_mapa = bool(andares_do_mapa)
-        andares = andares_do_mapa or andares
-        jeito = "torre" if do_mapa and andares >= 11 and jeito == "baixo" else jeito
-        altura = andares * (ANDAR_DE_COMERCIO if jeito == "comercio" else ANDAR) + 1.2
-    return Predio(contorno, float(altura), base, jeito, km, lado, nome, altura_estimada=not do_mapa)
+        altura = (andares_do_mapa or andares) * (ANDAR_DE_COMERCIO if jeito == "comercio" else ANDAR) + 1.2
+    return Predio(contorno, float(altura), base, jeito, km, lado, nome, altura_estimada=not (marcas.get("height") or andares_do_mapa))
+
+
+def jeito_pela_altura(jeito, andares, sorteio):
+    """Quando o mapa diz que o prédio é alto, ele não pode ter cara de loja nem de casa."""
+    if andares < ANDARES_DE_TORRE or jeito in ("vidro", "concreto", "cobertura"):
+        return jeito
+    return "vidro" if jeito == "comercio" and sorteio.random() < 0.35 else "torre" if andares >= 10 or jeito == "comercio" else "baixo"
+
+
+def os_dos_marcos(avenida, marcos, predios):
+    """O lugar famoso que o mapa marca como terreno, sem prédio nenhum dentro: o contorno dele vira o prédio."""
+    novos = []
+    for marco in marcos:
+        altura = ALTURA_DO_MARCO.get(marco["tipo"])
+        for contorno in marco["contornos"] if altura else []:
+            cantos = np.array(contorno, dtype=np.float64).reshape(-1, 2)[:-1] / 10
+            meio = cantos.mean(axis=0)
+            raio = np.linalg.norm(cantos - meio, axis=1).max()
+            if any(np.linalg.norm(p.contorno.mean(axis=0) - meio) < raio and area_de(p.contorno) > 900 for p in predios):
+                continue
+            novos.append(Predio(sem_canto_inutil(cantos), altura, 0.0, "comercio", marco["km"], marco["lado"], marco["texto"]))
+    print(f"marcos que o mapa não tinha como prédio: {', '.join(p.nome for p in novos) or 'nenhum'}")
+    return novos
 
 
 def lugar_na_avenida(avenida, pontos):

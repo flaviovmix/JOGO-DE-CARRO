@@ -75,6 +75,7 @@ function ajustarTamanho() {
 /** Pinta o céu, monta o cenário em volta da largada e desenha um quadro com tudo, pra nada engasgar depois. */
 async function carregar() {
   await mundo.ceu.pintar((parte) => { barra.value = 0.15 + parte * 0.35; }, respirar);
+  mundo.ligarAmbiente();
   await mundo.cenario.montar(jogo.estado.carro.lugar.s, (parte) => { barra.value = 0.5 + parte * 0.45; }, respirar);
   Object.assign(obstaculos, mundo.cenario.lerObstaculos());
   avancar(0);

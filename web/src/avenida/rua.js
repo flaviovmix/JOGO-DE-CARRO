@@ -1,5 +1,6 @@
 import { Mesh, MeshStandardMaterial } from 'three';
 import { vestirDeSol } from '../ceu/material-com-sol.js';
+import { CLAREAR_NO_TUNEL, LUZ_DO_TUNEL } from './luz-do-tunel.js';
 import { criarMontagem } from './montagem.js';
 
 const CODIGO = { pista: 0, brt: 1, meio: 2, calcada: 3 };
@@ -11,8 +12,8 @@ const LARGO_DEMAIS_PRA_MURO = 3.2; // m: canteiro mais largo que isso é talude 
 const ALTO_QUE_PEDE_BEIRA = 0.7;
 
 /** Monta a rua inteira de um pedaço (asfalto, faixa do BRT, canteiros e calçadas) numa malha só. */
-export function criarFabricaDeRua(corte, grao, sombraLarga) {
-  const material = criarMaterialDaRua(grao, sombraLarga);
+export function criarFabricaDeRua(corte, grao, sombraLarga, luzDoTunel) {
+  const material = criarMaterialDaRua(grao, sombraLarga, luzDoTunel);
   const concreto = vestirDeSol(new MeshStandardMaterial({ color: 0xa8a297, roughness: 0.9 }), sombraLarga, {
     nome: 'muro-da-avenida', uniformes: { uRelevo: { value: grao } }, declaraNoFragmento: 'uniform sampler2D uRelevo;',
     fragmento: [['#include <map_fragment>', MURO_MANCHADO]],
@@ -122,18 +123,19 @@ function porMureta(montagem, lados, origem) {
   montagem.retangulo([beira(a, d0, a.maior + MURETA), beira(a, d1, a.maior + MURETA), beira(b, d0, b.maior + MURETA), beira(b, d1, b.maior + MURETA)], [0, 1, 0]);
 }
 
-function criarMaterialDaRua(grao, sombraLarga) {
+function criarMaterialDaRua(grao, sombraLarga, luzDoTunel) {
   const material = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0 });
   return vestirDeSol(material, sombraLarga, {
     nome: 'rua-da-avenida',
-    uniformes: { uRelevo: { value: grao } },
+    uniformes: { uRelevo: { value: grao }, ...luzDoTunel.uniformes },
     declaraNoVertice: 'attribute vec4 faixa;\nattribute vec2 jeito;\nvarying vec4 vFaixa;\nvarying vec2 vJeito;',
     vertice: [['#include <begin_vertex>', '#include <begin_vertex>\nvFaixa = faixa;\nvJeito = jeito;']],
-    declaraNoFragmento: DECLARA,
+    declaraNoFragmento: DECLARA + LUZ_DO_TUNEL,
     fragmento: [
       ['#include <map_fragment>', COR],
       ['#include <roughnessmap_fragment>', 'float roughnessFactor = aspereza;'],
       ['#include <normal_fragment_maps>', NORMAL],
+      ['#include <opaque_fragment>', CLAREAR_NO_TUNEL],
     ],
   });
 }
@@ -142,6 +144,16 @@ const MURO_MANCHADO = /* glsl */`
 float escorrido = texture2D(uRelevo, vec2((vMundo.x + vMundo.z) * 0.11, vMundo.y * 0.02)).a;
 float sujo = texture2D(uRelevo, vec2((vMundo.x + vMundo.z) * 0.9, vMundo.y * 0.7)).b;
 diffuseColor.rgb *= (0.5 + 0.7 * escorrido) * (0.8 + 0.35 * sujo);
+`;
+
+/** O chão do canteiro e os fios de grama leem a mesma conta: o fio nasce na cor do que está embaixo. */
+export const COR_DO_GRAMADO_DA_AVENIDA = /* glsl */`
+vec3 lerCorDoGramado(sampler2D relevo, vec2 lugar) {
+  float largo = texture2D(relevo, lugar * 0.0071).a;
+  float medio = texture2D(relevo, lugar * 0.043).a;
+  vec3 verde = mix(vec3(0.088, 0.128, 0.026), vec3(0.185, 0.225, 0.062), medio);
+  return mix(verde, vec3(0.3, 0.25, 0.12), smoothstep(0.44, 0.72, largo) * 0.6);
+}
 `;
 
 const DECLARA = /* glsl */`
@@ -165,14 +177,7 @@ vec3 corDoAsfaltoDaRua(vec2 lugar, vec4 grao, float larga, float naFaixa) {
   return cor * (1.0 - 0.13 * trilho - 0.2 * oleo * larga);
 }
 
-vec3 corDoGramadoDaRua(vec2 lugar) {
-  float largo = texture2D(uRelevo, lugar * 0.0071).a;
-  float medio = texture2D(uRelevo, lugar * 0.043).a;
-  float fino = texture2D(uRelevo, lugar * 0.27).b;
-  vec3 verde = mix(vec3(0.088, 0.128, 0.026), vec3(0.185, 0.225, 0.062), medio);
-  verde = mix(verde, vec3(0.3, 0.25, 0.12), smoothstep(0.44, 0.72, largo) * 0.6);
-  return verde * (0.6 + 0.75 * fino);
-}
+${COR_DO_GRAMADO_DA_AVENIDA}
 
 vec3 corDoConcreto(vec2 lugar, vec4 grao, vec3 claro) {
   float mancha = texture2D(uRelevo, lugar * 0.031).a;
@@ -188,6 +193,8 @@ float daEsquerda = vFaixa.x;
 float daDireita = vFaixa.y - vFaixa.x;
 float daBeira = min(daEsquerda, daDireita);
 float metros = vFaixa.z;
+float ladoNoTunel = daEsquerda - vFaixa.y * 0.5;
+float alturaNoTunel = 0.0;
 float quantasFaixas = max(1.0, floor(vFaixa.w + 0.5));
 float largoDaFaixa = (vFaixa.y - 0.9) / quantasFaixas;
 float emFaixas = (daEsquerda - 0.45) / largoDaFaixa;
@@ -215,7 +222,7 @@ if (codigo < 0.5) {
   float meioFio = 1.0 - smoothstep(0.14, 0.17, daBeira);
   vec3 topo;
   if (codigo < 2.5) {
-    topo = corDoGramadoDaRua(lugar);
+    topo = lerCorDoGramado(uRelevo, lugar) * (0.6 + 0.75 * texture2D(uRelevo, lugar * 0.27).b);
     float terra = (1.0 - smoothstep(0.2, 0.75, daBeira)) * texture2D(uRelevo, lugar * 0.12).a;
     topo = mix(topo, vec3(0.23, 0.17, 0.105), terra);
     aspereza = 1.0;

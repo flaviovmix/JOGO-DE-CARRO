@@ -1,4 +1,5 @@
 import { Scene } from 'three';
+import { criarAmbienteDoCarro } from './carro/ambiente-do-carro.js';
 import { criarCarroDesenhado } from './carro/carro.js';
 import { criarFantasma } from './carro/fantasma.js';
 import { criarCeu } from './ceu/ceu.js';
@@ -30,6 +31,13 @@ export function criarMundo(renderer, { lugar, clima, perfil, som }) {
   cena.add(marcas.malha, carro.chassi, fantasma.grupo, fumaca.malha, faiscas.malha);
   const cenario = lugar.criarCenario({ cena, renderer, lugar, clima, perfil, grao, sombraLarga, som });
 
+  let ambiente = null;
+
+  /** Só depois do céu pintado: é ele que o carro reflete. */
+  function ligarAmbiente() {
+    ambiente = criarAmbienteDoCarro(carro.chassi, { ceu: cena.environment, forcaDoCeu: clima.luzAmbiente, tunel: cenario.reflexoDoTunel });
+  }
+
   function pousarCarro({ x, y, z, vx, vz, rumo, giro, rampa }, sobra) {
     carro.chassi.position.set(x + vx * sobra, y, z + vz * sobra);
     carro.chassi.rotation.set(Math.atan(rampa.frente), -(rumo + giro * sobra), Math.atan(rampa.lado), 'YXZ');
@@ -44,6 +52,7 @@ export function criarMundo(renderer, { lugar, clima, perfil, som }) {
     faiscas.animar(estado, tempo);
     fantasma.animar(lugarDoFantasma, estado);
     ceu.acompanhar(estado);
+    ambiente?.escurecer(cenario.lerEscuro?.() ?? 0);
   }
 
   /** Desenha uma vez com tudo à vista, até o que está atrás da câmera: a placa recebe tudo agora, não no meio da curva. */
@@ -62,5 +71,5 @@ export function criarMundo(renderer, { lugar, clima, perfil, som }) {
     [fumaca, marcas, faiscas].forEach((efeito) => efeito.limpar());
   }
 
-  return { cena, ceu, carro, cenario, animar, aquecer, limpar };
+  return { cena, ceu, carro, cenario, animar, aquecer, limpar, ligarAmbiente };
 }

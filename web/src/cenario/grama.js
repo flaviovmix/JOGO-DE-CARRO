@@ -7,9 +7,10 @@ const FIOS_POR_TUFO = 5;
 /**
  * Fios de grama de verdade em volta da câmera. O tapete é um quadrado que anda junto com ela: tufo que
  * sai por um lado entra pelo outro. A placa de vídeo põe cada um na altura do chão e some com os do asfalto.
+ * `corDoGramado` é o programa que dá a cor do chão embaixo (cada lugar tem a sua).
  * `chao` são os uniformes da imagem que diz a altura e onde é gramado; `alturas`, o fio aparado e o fio solto, em m.
  */
-export function criarGrama({ clima, sombraLarga, grao, chao, alturas = [0.09, 0.24] }, { fiosDeGrama, alcanceDaGrama }) {
+export function criarGrama({ clima, sombraLarga, grao, chao, alturas = [0.09, 0.24], corDoGramado = COR_DO_GRAMADO }, { fiosDeGrama, alcanceDaGrama }) {
   const uniformes = {
     ...UniformsLib.fog, ...sombraLarga.uniformes, ...chao,
     uAlturas: { value: new Vector2(...alturas) },
@@ -18,7 +19,7 @@ export function criarGrama({ clima, sombraLarga, grao, chao, alturas = [0.09, 0.
     uSol: { value: clima.direcaoDoSol }, uCorDoSol: { value: clima.corDoSol.clone().multiplyScalar(clima.luzDoSol) },
     uCeu: { value: clima.horizonteOposto.clone().lerp(clima.alto, 0.35).multiplyScalar(clima.luzAmbiente) },
   };
-  const material = new ShaderMaterial({ uniforms: uniformes, vertexShader: VERTICE, fragmentShader: FRAGMENTO, side: DoubleSide, fog: true });
+  const material = new ShaderMaterial({ uniforms: uniformes, vertexShader: escreverVertice(corDoGramado), fragmentShader: FRAGMENTO, side: DoubleSide, fog: true });
   const malha = new Mesh(criarTufos(fiosDeGrama), material);
   malha.frustumCulled = false;
 
@@ -55,7 +56,7 @@ function criarTufos(quantos) {
   return geometria;
 }
 
-const VERTICE = /* glsl */`
+const escreverVertice = (corDoGramado) => /* glsl */`
 #include <common>
 #include <fog_pars_vertex>
 attribute vec2 jeito;
@@ -73,7 +74,7 @@ uniform vec3 uCorDoSol;
 uniform vec3 uCeu;
 varying vec3 vCor;
 ${LER_SOMBRA_LARGA}
-${COR_DO_GRAMADO}
+${corDoGramado}
 
 void main() {
   vec2 casa = semente.xy * uLado;
@@ -102,7 +103,7 @@ void main() {
   float contraOSol = pow(max(dot(praCamera, -uSol), 0.0), 4.0);
   vec3 cor = lerCorDoGramado(uRelevo, pe) * (0.8 + 0.7 * semente.z);
   float naPonta = position.y;
-  vCor = cor * mix(0.35, 1.25, naPonta) * (uCeu * 1.15 + uCorDoSol * sol * (0.42 + contraOSol * 1.3 * naPonta) * 0.8);
+  vCor = cor * mix(0.4, 1.02, naPonta) * (uCeu * 1.15 + uCorDoSol * sol * (0.42 + contraOSol * 1.3 * naPonta) * 0.8);
   vec4 mvPosition = viewMatrix * vec4(mundo, 1.0);
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>

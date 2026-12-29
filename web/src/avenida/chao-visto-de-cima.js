@@ -81,7 +81,7 @@ varying vec4 vFaixa;
 varying vec2 vJeito;
 #endif
 void main() {
-  float ateABeira = 1.6;
+  float ateABeira = 0.45; // no terreno solto a grama nasce rala; cheia, só no canteiro
   #ifdef IS_DURO
   ateABeira = -3.0;
   #endif

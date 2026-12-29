@@ -10,6 +10,8 @@ export function criarMaterialDaFachada(grao, sombraLarga) {
   const uniformes = { uRelevo: { value: grao }, uNoite: { value: 0 } };
   const material = vestirDeSol(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0 }), sombraLarga, {
     nome: 'fachada-da-avenida',
+    // A parede pega a sombra do chão na frente dela (a árvore da calçada), só até a altura da árvore; o telhado, nenhuma.
+    sombra: 'isLaje ? 1.0 : mix(lerSombraLarga(vMundo + vFora * 2.5, vMundo.y), 1.0, smoothstep(4.0, 11.0, vParede.y))',
     uniformes,
     declaraNoVertice: 'attribute vec4 parede;\nattribute vec4 jeito;\nvarying vec4 vParede;\nflat varying vec4 vJeito;\nvarying vec3 vFora;',
     vertice: [['#include <begin_vertex>', '#include <begin_vertex>\nvParede = parede;\nvJeito = jeito;\nvFora = normal;']],
@@ -71,9 +73,9 @@ float aspereza = 0.86;
 float metalico = 0.0;
 vec3 acesa = vec3(0.0);
 vec3 corDoPredio = corDaParede(sorte, 0.0);
-float sujeira = texture2D(uRelevo, vec2(aoLado * 0.021 + sorte * 7.0, acima * 0.006)).a;
+float sujeira = texture2D(uRelevo, vec2(aoLado * 0.0055 + sorte * 7.0, acima * 0.0042)).a;
 float grao = texture2D(uRelevo, vec2(aoLado, acima) * 0.31).b;
-vec3 cor = corDoPredio * (0.78 + 0.34 * sujeira) * (0.93 + 0.12 * grao);
+vec3 cor = corDoPredio * (0.84 + 0.26 * sujeira) * (0.93 + 0.12 * grao);
 bool isLaje = larguraDaParede < 0.01;
 
 if (isLaje) {
@@ -153,8 +155,10 @@ if (isLaje) {
   float vitrine = dentroDe(vec2((fract(aoLado / 5.5) - 0.5) * 5.5, acima - 1.55), vec2(2.55, 1.4));
   float letreiro = step(3.3, acima) * step(acima, 4.5) * step(6.0, larguraDaParede);
   cor = mix(vec3(0.6, 0.59, 0.56), corDoPredio, 0.45) * (0.8 + 0.32 * sujeira);
-  float placa = (1.0 - smoothstep(0.0, 0.03, abs(fract(aoLado / 1.4) - 0.5) - 0.485)) * step(4.5, acima);
-  cor *= 1.0 - 0.18 * placa;
+  // A junta das placas da parede some de longe, senão vira listra.
+  float junta = abs(fract(aoLado / 2.8) - 0.5) * 2.8;
+  float nitida = 1.0 - smoothstep(0.03, 0.12, fwidth(aoLado));
+  cor *= 1.0 - 0.22 * smoothstep(1.37, 1.39, junta) * step(4.5, acima) * nitida;
   cor = mix(cor, corDeLoja(qualLoja), letreiro * step(0.25, qualLoja));
   float letras = letreiro * step(abs(acima - 3.9), 0.3) * step(0.45, sortear(vec2(floor(aoLado * 2.1), loja))) * step(abs(fract(aoLado / 11.0) - 0.5), 0.3);
   cor = mix(cor, vec3(0.78), letras);
