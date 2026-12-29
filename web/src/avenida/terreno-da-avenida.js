@@ -4,7 +4,7 @@ import { subirSuave } from '../pista/relevo.js';
 import { criarMontagem } from './montagem.js';
 
 const COLUNAS_DE_PERTO = [0, 1.6, 5, 12, 22, 36, 52, 70, 92, 120, 155, 195, 240]; //  m depois da calçada
-const COLUNAS_NO_TRECHO = [300, 370, 440, 500, 570]; //  no trecho detalhado o chão de perto vai até onde vai o mapa dele
+const COLUNAS_NA_PLANICIE = [300, 370, 440, 500, 570]; // na planície o chão de perto vai até onde vai o mapa detalhado
 const NIVEL_DA_AGUA = 0.3;
 const LADRILHO = 64; //                pontos da grade de longe por ladrilho
 const ESCONDIDO_ABAIXO = 14;
@@ -12,7 +12,7 @@ const FORA_DO_TUBO = 8.2; //            m do meio do túnel: dali pra dentro é 
 const TETO_DO_TUBO = 9.7;
 const PERTO_DO_TUNEL = 90; //           m: ali a terra de longe afunda pra baixo da rua, senão aparece dentro do tubo
 const COBERTO_POR_PERTO = 200; //      m do meio da avenida: ali o chão de perto cobre o de longe
-const COBERTO_NO_TRECHO = 520;
+const COBERTO_NA_PLANICIE = 520;
 const CORES = { //                      em cor de tela; o programa da placa mistura com o grão
   nada: [128, 124, 98], grama: [104, 124, 62], restinga: [98, 112, 60], mangue: [66, 88, 48], mata: [52, 76, 38], areia: [212, 196, 158], pedra: [122, 114, 104],
   agua: [96, 104, 88], predio: [140, 134, 120], rua: [124, 120, 108],
@@ -25,8 +25,8 @@ export function criarTerrenoDaAvenida({ avenida, cobertura }, regiao, corte, gra
   /** A faixa dos dois lados da rua, num pedaço do percurso. */
   function montarPerto({ de, ate, origem }) {
     const montagem = criarMontagem({ position: 3, normal: 3 });
-    const isTrecho = [de, ate].some((i) => corte.medirTrecho(corte.regua.pontos[i].s) > 0);
-    const colunas = isTrecho ? [...COLUNAS_DE_PERTO, ...COLUNAS_NO_TRECHO] : COLUNAS_DE_PERTO;
+    const isPlanicie = [de, ate].some((i) => corte.medirPlanicie(corte.regua.pontos[i].s) > 0);
+    const colunas = isPlanicie ? [...COLUNAS_DE_PERTO, ...COLUNAS_NA_PLANICIE] : COLUNAS_DE_PERTO;
     [-1, 1].forEach((lado) => {
       let anterior = null;
       for (let i = de; i <= ate; i += 2) {
@@ -87,14 +87,14 @@ function criarLonge(regiao, corte, material) {
 }
 
 /** Pra cada ponto da grade: a distância até a avenida, até 6 casas, e o teto da terra onde passa um túnel por baixo. */
-function marcarOQueFicaCoberto({ colunas, linhas, x0, z0, passo }, { regua: { pontos }, tunel, medirTrecho }) {
+function marcarOQueFicaCoberto({ colunas, linhas, x0, z0, passo }, { regua: { pontos }, tunel, medirPlanicie }) {
   const longes = new Float32Array(colunas * linhas).fill(1e6);
   const tetos = new Float32Array(colunas * linhas).fill(1e6);
   for (let i = 0; i < pontos.length; i += 8) {
     const { x, y, z, s } = pontos[i];
-    const isTrecho = medirTrecho(s) > 0;
-    const alcance = isTrecho ? 15 : 7;
-    const encolhe = isTrecho ? COBERTO_POR_PERTO / COBERTO_NO_TRECHO : 1;
+    const isPlanicie = medirPlanicie(s) > 0;
+    const alcance = isPlanicie ? 15 : 7;
+    const encolhe = isPlanicie ? COBERTO_POR_PERTO / COBERTO_NA_PLANICIE : 1;
     const [c0, l0] = [Math.round((x - x0) / passo), Math.round((z - z0) / passo)];
     for (let c = c0 - alcance; c <= c0 + alcance; c += 1) {
       for (let l = l0 - alcance; l <= l0 + alcance; l += 1) {

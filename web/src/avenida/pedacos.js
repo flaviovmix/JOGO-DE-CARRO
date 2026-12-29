@@ -9,9 +9,10 @@ const PLANTA_CHEIA_ATE = 330; //          m: mais longe que isso a árvore usa a
 /**
  * A avenida nasce por pedaços na frente do carro e some atrás. `oficinas` é a lista de quem monta cada parte de
  * um pedaço: cada uma recebe { de, ate, origem, s } e devolve malhas (ou nada, ou um gerador). Uma por vez, sem passar do
- * orçamento de tempo do quadro. Planta mais longe que `plantaRefleteAte` não entra no reflexo da rua.
+ * orçamento de tempo do quadro. Planta mais longe que `plantaRefleteAte` não entra no reflexo da rua. `isPronto(numero)` diz
+ * se os dados do pedaço já chegaram; o que não chegou espera.
  */
-export function criarPedacos(cena, regua, oficinas, { naFrente, atras }, plantaRefleteAte) {
+export function criarPedacos(cena, regua, oficinas, { naFrente, atras }, plantaRefleteAte, isPronto = () => true) {
   const total = Math.ceil((regua.pontos.length - 1) / PONTOS_POR_PEDACO);
   const vivos = new Map();
   const fila = [];
@@ -20,7 +21,7 @@ export function criarPedacos(cena, regua, oficinas, { naFrente, atras }, plantaR
   function marcarNecessarios(s) {
     const [de, ate] = [s - atras, s + naFrente].map((metros) => Math.floor(metros / (PONTOS_POR_PEDACO * regua.passo)));
     const precisa = new Set();
-    for (let i = Math.max(0, de); i <= Math.min(total - 1, ate); i += 1) precisa.add(i);
+    for (let i = Math.max(0, de); i <= Math.min(total - 1, ate); i += 1) if (isPronto(i)) precisa.add(i);
     [...vivos.keys()].filter((i) => !precisa.has(i)).forEach(derrubar);
     // Primeiro o que está mais perto do carro.
     const centro = s / (PONTOS_POR_PEDACO * regua.passo);

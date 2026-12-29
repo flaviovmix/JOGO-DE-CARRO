@@ -31,7 +31,7 @@ export function acharPontosDeOnibus({ coisas }, corte) {
     const beiras = corte.medirBeiras(s);
     const [beira, praDentro] = d < 0 ? [beiras.esquerda, 1] : [beiras.direita, -1];
     const depois = -praDentro * (d - beira);
-    if (corte.medirTrecho(s) > 0 && corte.lerPonte(s) > NO_VIADUTO) return [];
+    if (corte.medirPlanicie(s) > 0 && corte.lerPonte(s) > NO_VIADUTO) return [];
     if (depois < NA_CALCADA_ATE) return [{ s, d: beira + praDentro * 1.4, lado: Math.sign(d) }];
     return depois < LONGE_DEMAIS ? [{ s, d, lado: Math.sign(d) }] : [];
   });

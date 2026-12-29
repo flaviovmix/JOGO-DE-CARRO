@@ -1,3 +1,5 @@
+import { criarPartes } from './detalhe/partes.js';
+
 const PASTA = './dados/avenida/';
 const TIPOS = { float32: Float32Array, int16: Int16Array, uint8: Uint8Array };
 const PONTOS_DE_BORDA = 40000; //   nenhuma tabela do percurso passa disso: mais que isso é arquivo estragado
@@ -5,8 +7,8 @@ const PONTOS_DE_BORDA = 40000; //   nenhuma tabela do percurso passa disso: mais
 /** Tudo o que pecas/avenida/exporta_pra_web.py gravou, já em metros e nos eixos do three.js. */
 export async function carregarDadosDaAvenida(aoAvancar) {
   const pedidos = {
-    avenida: buscarJson('avenida.json'), predios: buscarJson('predios.json'), ruas: buscarJson('ruas.json'), coisas: buscarJson('coisas.json'), trecho: buscarJson('trecho.json'),
-    percurso: buscarBytes('percurso.bin'), relevo: buscarBytes('relevo.bin'), cobertura: buscarImagem('cobertura.png'), chaoDoTrecho: buscarImagem('trecho.png'),
+    avenida: buscarJson('avenida.json'), predios: buscarJson('predios.json'), ruas: buscarJson('ruas.json'), coisas: buscarJson('coisas.json'), planicie: buscarJson('detalhe.json'),
+    percurso: buscarBytes('percurso.bin'), relevo: buscarBytes('relevo.bin'), cobertura: buscarImagem('cobertura.png'),
   };
   let prontos = 0;
   const nomes = Object.keys(pedidos);
@@ -16,7 +18,14 @@ export async function carregarDadosDaAvenida(aoAvancar) {
     return resposta;
   })));
   const dados = Object.fromEntries(nomes.map((nome, i) => [nome, respostas[i]]));
-  return { ...dados, relevo: new Int16Array(dados.relevo), lerTabela: (nome) => lerTabela(dados, nome) };
+  return { ...dados, relevo: new Int16Array(dados.relevo), lerTabela: (nome) => lerTabela(dados, nome), partes: criarPartes(dados.planicie, buscarParte) };
+}
+
+/** Uma parte do detalhe: o que há nela e a imagem do tipo de chão. */
+async function buscarParte(numero) {
+  const nome = `detalhe/${String(numero).padStart(2, '0')}`;
+  const [conteudo, imagem] = await Promise.all([buscarJson(`${nome}.json`), buscarImagem(`${nome}.png`)]);
+  return { conteudo, imagem };
 }
 
 function lerTabela({ avenida, percurso }, nome) {

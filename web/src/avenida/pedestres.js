@@ -54,7 +54,7 @@ export function criarPedestres({ avenida, coisas }, corte, sombraLarga, { densid
     [corte.tiras[0], corte.tiras.at(-1)].forEach((tira) => {
       for (let s = comeco + sorteio() * NA_CALCADA_A_CADA; s < fim; s += (NA_CALCADA_A_CADA * (0.3 + sorteio() * 1.4)) / densidade) {
         const { esquerda, direita, isCortada } = corte.medirTira(tira, s);
-        if (direita - esquerda < 1.8 || isCortada || corte.tunel[Math.floor(s / avenida.passo)] || corte.lerPonte(s) > (corte.medirTrecho(s) > 0 ? 0.02 : 0.3)) continue;
+        if (direita - esquerda < 1.8 || isCortada || corte.tunel[Math.floor(s / avenida.passo)] || corte.lerPonte(s) > (corte.medirPlanicie(s) > 0 ? 0.02 : 0.3)) continue;
         pessoas.push({ s, d: esquerda + 0.7 + sorteio() * (direita - esquerda - 1.4), anda: sorteio() < 0.8 });
       }
     });

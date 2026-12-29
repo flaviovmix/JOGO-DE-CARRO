@@ -62,7 +62,7 @@ export function criarSombraLarga(caixa, direcaoDoSol, tamanho) {
   /** Um programa por desenho de folha (e um pros prédios): copiar a malha não cria programa novo. */
   function pegarMaterial(malha) {
     const isPredio = malha.name === 'predios';
-    const nivel = malha.name === 'obra-do-trecho' ? malha.userData.nivel : null;
+    const nivel = malha.name === 'obra' ? malha.userData.nivel : null;
     const desenho = malha.material.alphaTest > 0 ? malha.material.map : null;
     const chave = isPredio ? 'predios' : nivel !== null ? 'obra' : desenho?.uuid ?? 'cheia';
     if (!materiais.has(chave)) materiais.set(chave, new ShaderMaterial({

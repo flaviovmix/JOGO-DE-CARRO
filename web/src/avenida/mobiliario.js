@@ -71,12 +71,12 @@ export function criarMobiliario({ avenida, coisas }, corte, { sombraLarga, clima
         const d = Math.max((esquerda + direita) / 2, esquerda + 0.6);
         if (!temAgulha(s, d)) lugares.push({ s, ...pousar(s, d, origem) });
       });
-      if (corte.medirTrecho(s) === 1) lugares.push(...porPostesDaLateral(s + ENTRE_POSTES / 2, origem));
+      if (corte.medirPlanicie(s) === 1) lugares.push(...porPostesDaLateral(s + ENTRE_POSTES / 2, origem));
     }
     return lugares;
   }
 
-  /** No trecho do BarraShopping a lateral tem os postes dela, na beira de dentro de cada calçada. */
+  /** Na planície a lateral tem os postes dela, na beira de dentro de cada calçada. */
   function porPostesDaLateral(s, origem) {
     return [['calcada-esquerda', 'lateral-sentido-recreio', -1], ['calcada-direita', 'lateral-sentido-barra', 1]].flatMap(([calcada, lateral, lado]) => {
       const [passeio, pista] = [calcada, lateral].map((nome) => corte.medirTira(lerTira(nome), s));

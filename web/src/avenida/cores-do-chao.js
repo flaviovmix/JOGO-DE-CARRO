@@ -1,4 +1,4 @@
-/** As cores do chão da avenida, em pedaços de programa que a rua e o trecho do BarraShopping usam. Pedem `uRelevo`. */
+/** As cores do chão da avenida, em pedaços de programa que a rua e o chão em volta dela usam. Pedem `uRelevo`. */
 
 /** O chão do canteiro e os fios de grama leem a mesma conta: o fio nasce na cor do que está embaixo. */
 export const COR_DO_GRAMADO_DA_AVENIDA = /* glsl */`

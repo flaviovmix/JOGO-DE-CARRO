@@ -7,7 +7,7 @@
   predios.json     o contorno, a altura e o jeito de cada prédio
   ruas.json        as ruas do bairro
   coisas.json      passarelas, pontos de ônibus, postos, estacionamentos, muros e as árvores do mapa
-  trecho.*         o pedaço do BarraShopping com o detalhe todo (exporta_o_trecho.py): ali ele manda no resto
+  detalhe*         tudo o que há em volta da avenida na planície (exporta_o_detalhe.py): ali ele manda no resto
 
     python -I -X utf8 pecas/avenida/exporta_pra_web.py
 
@@ -24,12 +24,15 @@ from PIL import Image, ImageDraw
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI.parent))
 sys.path.insert(0, str(AQUI))
-import exporta_o_trecho  # noqa: E402
-from aplaina_o_trecho import abre_os_vaos, aplaina  # noqa: E402
+import exporta_o_detalhe  # noqa: E402
+from aplaina_a_planicie import ATE, DE, abre_os_vaos, aplaina  # noqa: E402
+from coisas_do_detalhe import esta_dentro  # noqa: E402
+from le_o_detalhe import LADO_ATE  # noqa: E402
 from perfil_da_avenida import monta_o_perfil  # noqa: E402
 from predios_da_avenida import bordas_da_rua, lugar_na_avenida, o_recheio, os_do_mapa, os_dos_marcos  # noqa: E402
 from relevo_da_regiao import TIPOS, monta_a_regiao  # noqa: E402
 from tracado_da_avenida import DADOS, monta_a_avenida  # noqa: E402
+from tabelas_do_detalhe import BARRASHOPPING  # noqa: E402
 from vizinhas_da_avenida import acha_a_vizinhanca  # noqa: E402
 
 SAIDA = AQUI.parents[1] / "web" / "dados" / "avenida"
@@ -135,16 +138,16 @@ def ruas_do_bairro(avenida, perfil):
             continue
         pontos = reparte(avenida.do_mapa(rua["desenho"]))
         linhas, _, lado = lugar_na_avenida(avenida, pontos)
-        fora = ((lado < bordas[linhas, 0] + 1.0) | (lado > bordas[linhas, 1] - 1.0)) & (np.abs(lado) < RUAS_ATE) & ~no_trecho(avenida, linhas, lado)
+        fora = ((lado < bordas[linhas, 0] + 1.0) | (lado > bordas[linhas, 1] - 1.0)) & (np.abs(lado) < RUAS_ATE) & ~na_planicie(avenida, linhas, lado)
         largura = LARGURA_DA_RUA.get(marcas["highway"].replace("_link", ""), 6)
         ruas += [{"largura": largura, "pontos": pontos[de:ate]} for de, ate in trechos_seguidos(fora) if ate - de >= 2]
     return ruas
 
 
-def no_trecho(avenida, linhas, lado, folga=0.0):
-    """Quem manda no chão do trecho do BarraShopping é o exporta_o_trecho.py."""
+def na_planicie(avenida, linhas, lado):
+    """Quem manda no chão da planície é o exporta_o_detalhe.py."""
     metros = avenida.pista.metros[linhas]
-    return (metros > exporta_o_trecho.DE - folga) & (metros < exporta_o_trecho.ATE + folga) & (np.abs(lado) < exporta_o_trecho.LADO_ATE)
+    return (metros > DE) & (metros < ATE) & (np.abs(lado) < LADO_ATE)
 
 
 def reparte(pontos, a_cada=14.0):
@@ -168,19 +171,19 @@ def coisas_do_mapa(avenida, perfil):
         marcas, pontos = coisa["marcas"], avenida.do_mapa(coisa["desenho"])
         nome = tipo_da_coisa(marcas)
         linhas, _, lado = lugar_na_avenida(avenida, pontos.mean(axis=0)[None, :])
-        refeita = nome in REFEITAS_NO_TRECHO or nome == "muros" and abs(lado[0]) < GRADE_E_NAO_MURO
-        if nome and not (refeita and no_trecho(avenida, linhas, lado)[0]):
+        no_barrashopping = BARRASHOPPING[0] < avenida.pista.metros[linhas[0]] < BARRASHOPPING[1]
+        refeita = nome in REFEITAS or nome == "passarelas" and no_barrashopping
+        if nome and not (refeita and na_planicie(avenida, linhas, lado)[0]):
             coisas[nome].append({"pontos": em_decimetros(pontos), **({"nome": marcas["name"]} if "name" in marcas else {})})
     arvores = le("arvores.json") or {"soltas": [], "fileiras": []}
     lugares = [avenida.do_mapa(arvores["soltas"])] if arvores["soltas"] else []
     lugares += [reparte(avenida.do_mapa(fileira), 9.0) for fileira in arvores["fileiras"]]
     if lugares:
-        coisas["arvores"] = em_decimetros(fora_das_pistas(avenida, perfil, sem_as_do_trecho(avenida, perfil, np.vstack(lugares))))
+        coisas["arvores"] = em_decimetros(fora_das_pistas(avenida, perfil, sem_as_do_detalhe(avenida, perfil, np.vstack(lugares))))
     return coisas
 
 
-REFEITAS_NO_TRECHO = ("postos", "estacionamentos", "passarelas")
-GRADE_E_NAO_MURO = 110.0            # m: o mapa chama grade de muro; na frente do trecho as grades são as do exporta_o_trecho.py
+REFEITAS = ("postos", "estacionamentos", "muros")        # na planície estes vêm no detalhe
 
 
 def tipo_da_coisa(marcas):
@@ -195,12 +198,12 @@ def tipo_da_coisa(marcas):
     return {"fuel": "postos", "parking": "estacionamentos"}.get(marcas.get("amenity"))
 
 
-def sem_as_do_trecho(avenida, perfil, pontos):
-    """No trecho do shopping ficam só as árvores dos canteiros da avenida: as outras vêm no trecho.json."""
+def sem_as_do_detalhe(avenida, perfil, pontos):
+    """Na planície ficam só as árvores dos canteiros da avenida: as outras vêm no detalhe."""
     linhas, _, lado = lugar_na_avenida(avenida, pontos)
     bordas = bordas_da_rua(perfil)[linhas]
     na_avenida = (lado > bordas[:, 0]) & (lado < bordas[:, 1])
-    return pontos[na_avenida | ~no_trecho(avenida, linhas, lado)]
+    return pontos[na_avenida | ~na_planicie(avenida, linhas, lado)]
 
 
 def fora_das_pistas(avenida, perfil, pontos):
@@ -222,7 +225,7 @@ def marcos_da_avenida(avenida):
     return marcos
 
 
-def fora_do_trecho(predios, montados_a_mao):
+def sem_os_montados(predios, montados_a_mao):
     """Tira do predios.json quem o jogo monta à mão."""
     if not montados_a_mao:
         return predios
@@ -232,7 +235,7 @@ def fora_do_trecho(predios, montados_a_mao):
     def e_montado(predio):
         meio = predio.contorno.mean(axis=0)
         perto = np.flatnonzero(np.linalg.norm(meios - meio, axis=1) < raios)
-        return any(exporta_o_trecho.esta_dentro(meio, montados_a_mao[i]) or np.linalg.norm(meios[i] - meio) < 1.0 for i in perto)
+        return any(esta_dentro(meio, montados_a_mao[i]) or np.linalg.norm(meios[i] - meio) < 1.0 for i in perto)
 
     return [predio for predio in predios if not e_montado(predio)]
 
@@ -280,14 +283,14 @@ def main():
     regiao = monta_a_regiao(avenida)
     levanta_os_picos(avenida, regiao.altura)
     ruas = ruas_do_bairro(avenida, perfil)
-    montados_a_mao = exporta_o_trecho.exporta(avenida, perfil, SAIDA, grava)
+    montados_a_mao = exporta_o_detalhe.exporta(avenida, perfil, SAIDA, grava)
     predios = os_do_mapa(avenida, perfil)
     marcos = marcos_da_avenida(avenida)
-    predios = fora_do_trecho(predios + os_dos_marcos(avenida, marcos, predios), montados_a_mao)
+    predios = sem_os_montados(predios + os_dos_marcos(avenida, marcos, predios), montados_a_mao)
     coisas = coisas_do_mapa(avenida, perfil)
     ocupado = [np.array(c["pontos"]).reshape(-1, 2) / 10 for c in coisas["estacionamentos"] + coisas["postos"] if len(c["pontos"]) >= 6]
     recheio = [predio for predio in o_recheio(avenida, perfil, regiao, le("ruas.json"), predios, ocupado)
-               if not exporta_o_trecho.DE < predio.km * 1000 < exporta_o_trecho.ATE]
+               if not DE < predio.km * 1000 < ATE]
     estimados = sum(1 for predio in predios if predio.altura_estimada)
     print(f"prédios: {len(predios)} do mapa ({estimados} com a altura estimada) e {len(recheio)} de recheio")
     tabelas = tabelas_do_percurso(avenida, perfil)

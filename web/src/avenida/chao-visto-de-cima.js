@@ -12,20 +12,20 @@ export function criarChaoVistoDeCima(lado) {
   const uniformes = { uChao: { value: alvo.texture }, uCaixaDoChao: { value: new Vector4(0, 0, 1 / lado, 1 / lado) }, uBaseDoChao: { value: 0 } };
   const cena = new Scene();
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const materiais = Object.fromEntries(['rua', 'terreno', 'duro', 'trecho', 'agulha'].map((nome) => [nome, new ShaderMaterial({
+  const materiais = Object.fromEntries(['rua', 'terreno', 'duro', 'detalhe', 'agulha'].map((nome) => [nome, new ShaderMaterial({
     uniforms: uniformes, defines: { [`IS_${nome.toUpperCase()}`]: 1 }, vertexShader: VERTICE, fragmentShader: FRAGMENTO, side: DoubleSide, depthTest: false, depthWrite: false,
   })]));
   const copias = new WeakMap();
   let centro = null;
 
-  /** `camadas`: { terreno, duro, trecho, rua, agulha }, listas de malhas; a de depois cobre a de antes. */
+  /** `camadas`: { terreno, duro, detalhe, rua, agulha }, listas de malhas; a de depois cobre a de antes. */
   function fotografar(renderer, { x, y, z }, camadas, temNovidade) {
     if (centro && !temNovidade && Math.hypot(x - centro.x, z - centro.z) < ANDA_A_CADA) return;
     centro = { x, z };
     uniformes.uCaixaDoChao.value.set(x - lado / 2, z - lado / 2, 1 / lado, 1 / lado);
     uniformes.uBaseDoChao.value = y;
     cena.clear();
-    ['terreno', 'duro', 'trecho', 'rua', 'agulha'].forEach((nome, ordem) => (camadas[nome] ?? []).forEach((malha) => cena.add(pegarCopia(malha, nome, ordem))));
+    ['terreno', 'duro', 'detalhe', 'rua', 'agulha'].forEach((nome, ordem) => (camadas[nome] ?? []).forEach((malha) => cena.add(pegarCopia(malha, nome, ordem))));
     const [corDeAntes, alfaDeAntes] = [renderer.getClearColor(new Color()), renderer.getClearAlpha()];
     renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(alvo);
@@ -61,7 +61,7 @@ attribute vec2 jeito;
 varying vec4 vFaixa;
 varying vec2 vJeito;
 #endif
-#ifdef IS_TRECHO
+#ifdef IS_DETALHE
 attribute vec4 chao;
 varying float vChao;
 #endif
@@ -72,7 +72,7 @@ void main() {
   vFaixa = faixa;
   vJeito = jeito;
   #endif
-  #ifdef IS_TRECHO
+  #ifdef IS_DETALHE
   vChao = chao.w;
   #endif
   vec2 naFoto = (mundo.xz - uCaixaDoChao.xy) * uCaixaDoChao.zw;
@@ -87,7 +87,7 @@ varying float vAltura;
 varying vec4 vFaixa;
 varying vec2 vJeito;
 #endif
-#ifdef IS_TRECHO
+#ifdef IS_DETALHE
 varying float vChao;
 #endif
 void main() {
@@ -95,7 +95,7 @@ void main() {
   #if defined(IS_DURO) || defined(IS_AGULHA)
   ateABeira = -3.0;
   #endif
-  #ifdef IS_TRECHO
+  #ifdef IS_DETALHE
   ateABeira = abs(vChao - 3.0) < 0.5 ? 1.2 : abs(vChao - 4.0) < 0.5 ? 0.5 : -3.0;
   #endif
   #ifdef IS_RUA

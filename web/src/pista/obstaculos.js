@@ -8,6 +8,11 @@ export function criarObstaculos({ troncos = [], caixas = [], paredes = [] }) {
   const casas = repartir(troncos, (tronco) => [nomearCasa(tronco.x, tronco.z)]);
   const casasDasParedes = repartir(paredes, passarPelasCasas);
 
+  /** Paredes que chegam depois, com a parte da avenida delas. */
+  function acrescentar(novas) {
+    repartir(novas, passarPelasCasas, casasDasParedes);
+  }
+
   /** Empurra o carro pra fora e devolve a força da pancada, de 0 a 1. */
   function bater(carro) {
     let pancada = 0;
@@ -20,12 +25,11 @@ export function criarObstaculos({ troncos = [], caixas = [], paredes = [] }) {
     return pancada;
   }
 
-  return { bater };
+  return { bater, acrescentar };
 }
 
 /** Guarda cada coisa nas casas de 20 m em que ela toca: a busca só olha em volta do carro. */
-function repartir(coisas, acharCasas) {
-  const casas = new Map();
+function repartir(coisas, acharCasas, casas = new Map()) {
   coisas.forEach((coisa) => acharCasas(coisa).forEach((chave) => {
     if (!casas.has(chave)) casas.set(chave, []);
     casas.get(chave).push(coisa);

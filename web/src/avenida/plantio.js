@@ -7,7 +7,7 @@ const A_CADA = 10.5;
 const FIM_DO_RECREIO = 10000; //    m: até ali o canteiro é mais aberto e tem palmeira
 const FORA_ATE = 235;
 const LONGE_DO_VIADUTO = 9; //      m: plantada mais perto, a copa entraria por cima da mureta
-const PLANTAS_DO_TRECHO = ['copa', 'palmeira', 'moita', 'mata']; // na ordem do exporta_o_trecho.py
+const PLANTAS_DO_DETALHE = ['copa', 'palmeira', 'moita', 'mata']; // na ordem do exporta_o_detalhe.py
 const PALMEIRAS_DO_SHOPPING = [17430, 18420]; // m: ali os canteiros são de palmeira alta
 const CASA = 15; //                 m da grade do plantio fora da rua
 /** Chance de árvore em cada tipo de chão, e de que planta. */
@@ -17,7 +17,7 @@ const POR_TIPO = {
 };
 
 /** Árvores dos canteiros, do bairro e da mata, iguais toda vez que o pedaço nasce de novo. */
-export function criarPlantio({ avenida, coisas, trecho }, regiao, corte, sombraLarga, { densidade, temAgulha }) {
+export function criarPlantio({ avenida, coisas, planicie, partes }, regiao, corte, sombraLarga, { densidade, temAgulha }) {
   const plantas = criarPlantas(sombraLarga);
   const doMapa = repartirArvoresDoMapa(coisas.arvores ?? [], corte.regua);
   const semArvore = [
@@ -27,7 +27,7 @@ export function criarPlantio({ avenida, coisas, trecho }, regiao, corte, sombraL
 
   function plantar({ de, ate, origem, numero }) {
     const sorteio = criarSorteio(numero + 1);
-    const lugares = [...noCanteiro(de, ate, sorteio), ...forDaRua(de, ate, sorteio), ...arvoresDoMapa(de, ate, sorteio), ...plantasDoTrecho(numero, sorteio)];
+    const lugares = [...noCanteiro(de, ate, sorteio), ...forDaRua(de, ate, sorteio), ...arvoresDoMapa(de, ate, sorteio), ...plantasDoDetalhe(numero, sorteio)];
     const porPlanta = Map.groupBy(lugares, ({ planta }) => planta);
     return [...porPlanta].flatMap(([planta, daPlanta]) => {
       const locais = daPlanta.map((lugar) => ({ ...lugar, x: lugar.x - origem.x, y: lugar.y - origem.y, z: lugar.z - origem.z }));
@@ -78,7 +78,7 @@ export function criarPlantio({ avenida, coisas, trecho }, regiao, corte, sombraL
       const beiras = corte.medirBeiras(s);
       [-1, 1].forEach((lado) => {
         const beira = lado < 0 ? beiras.esquerda : beiras.direita;
-        const comeca = corte.medirTrecho(s) > 0 && corte.lerPonte(s) > 0.05 ? LONGE_DO_VIADUTO : 5;
+        const comeca = corte.medirPlanicie(s) > 0 && corte.lerPonte(s) > 0.05 ? LONGE_DO_VIADUTO : 5;
         for (let longe = comeca; longe < FORA_ATE; longe += CASA / Math.sqrt(densidade)) {
           const lugar = tentarFora(s + (sorteio() - 0.5) * CASA, beira + lado * (longe + sorteio() * CASA * 0.8), sorteio);
           if (lugar) lugares.push(lugar);
@@ -90,8 +90,8 @@ export function criarPlantio({ avenida, coisas, trecho }, regiao, corte, sombraL
 
   function tentarFora(s, d, sorteio) {
     const { x, z } = corte.regua.posicionar(s, d);
-    const noTrecho = corte.mapaDoChao.ler(x, z, s);
-    if (noTrecho !== null && !['nada', 'grama'].includes(noTrecho)) return null;
+    const chao = corte.lerTipoDoChao(x, z, s);
+    if (chao !== null && !['nada', 'grama'].includes(chao)) return null;
     const { chance, planta } = POR_TIPO[regiao.lerTipo(x, z)] ?? { chance: 0 };
     if (sorteio() > chance) return null;
     const y = corte.lerAlturaDeFora(x, z, s, d);
@@ -100,12 +100,12 @@ export function criarPlantio({ avenida, coisas, trecho }, regiao, corte, sombraL
     return { x, y: y - 0.1, z, planta: qual, ...sortearPorte(qual, sorteio) };
   }
 
-  /** As plantas do trecho detalhado vêm prontas, uma a uma: x, z, qual e o tamanho em centésimos. */
-  function plantasDoTrecho(numero, sorteio) {
-    return (trecho.pedacos[numero]?.plantas ?? []).map(([dx, dz, qual, tamanho]) => {
-      const [x, z, planta] = [dx / 10, dz / 10, PLANTAS_DO_TRECHO[qual]];
+  /** As plantas em volta da avenida na planície vêm prontas, uma a uma: x, z, qual e o tamanho em centésimos. */
+  function plantasDoDetalhe(numero, sorteio) {
+    return (partes.pegarPedaco(numero)?.plantas ?? []).map(([dx, dz, qual, tamanho]) => {
+      const [x, z, planta] = [dx / 10, dz / 10, PLANTAS_DO_DETALHE[qual]];
       const porte = sortearPorte(planta, sorteio);
-      return { x, y: corte.lerChao(trecho.de + 100) - 0.12, z, planta, ...porte, tamanho: porte.tamanho * (tamanho / 100) };
+      return { x, y: corte.lerChao(planicie.de + 100) - 0.12, z, planta, ...porte, tamanho: porte.tamanho * (tamanho / 100) };
     });
   }
 

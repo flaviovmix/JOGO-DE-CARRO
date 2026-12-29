@@ -12,8 +12,9 @@ const lerTabela = (nome) => {
   const { comeco, quantos, tipo } = avenida.tabelas[nome];
   return new TIPOS[tipo](percurso, comeco, quantos);
 };
-const trecho = JSON.parse(readFileSync(new URL('trecho.json', pasta), 'utf8'));
-const corte = criarCorte({ avenida, trecho, chaoDoTrecho: { colunas: 0, linhas: 0, tons: [] }, lerTabela }, { lerAltura: () => 0 });
+const planicie = JSON.parse(readFileSync(new URL('detalhe.json', pasta), 'utf8'));
+const partes = { lerChao: () => null }; // sem navegador ninguém lê o tipo de chão fora da pista: ali a roda sente grama
+const corte = criarCorte({ avenida, planicie, partes, lerTabela }, { lerAltura: () => 0 });
 
 for (const km of (process.argv[2] ?? '16,16.5,17,17.3,17.5,18,18.5').split(',').map(Number)) {
   const s = km * 1000;

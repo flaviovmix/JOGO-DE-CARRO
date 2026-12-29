@@ -6,7 +6,7 @@ const QUILOMETROS_POR_GRUPO = 0.4;
 const AFUNDA = 1.5; //            m: a parede entra no chão, que não é plano
 const PLATIBANDA = 0.9; //        a parede passa um pouco do telhado
 const CAIXA_DAGUA_A_PARTIR = 24; // m de altura
-const BATIDA_NO_TRECHO = 460; //  m: no trecho detalhado dá pra andar pelas ruas de dentro
+const BATIDA_NA_PLANICIE = 460; // m: na planície dá pra andar pelas ruas de dentro
 const BATIDA_ATE = 130; //        m do meio da avenida: mais longe que isso o carro não chega
 
 /** Todos os prédios da avenida, juntos por trecho: cada grupo é um pedido só à placa de vídeo. */
@@ -67,7 +67,7 @@ export function criarPredios({ avenida, predios }, corte, regiao, { grao, sombra
   function guardarParedes(cantos) {
     const meio = acharMeio(cantos);
     const { s, distancia } = corte.regua.localizar(meio.x, meio.y);
-    if (distancia > (corte.medirTrecho(s) > 0 ? BATIDA_NO_TRECHO : BATIDA_ATE + 60)) return;
+    if (distancia > (corte.medirPlanicie(s) > 0 ? BATIDA_NA_PLANICIE : BATIDA_ATE + 60)) return;
     cantos.forEach((a, i) => {
       const b = cantos[(i + 1) % cantos.length];
       paredes.push({ ax: a.x, az: a.y, bx: b.x, bz: b.y });
