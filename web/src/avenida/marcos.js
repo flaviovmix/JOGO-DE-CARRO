@@ -9,7 +9,8 @@ const CARA = {
 const TOTEM = { largura: 3.4, altura: 9 };
 
 /** O nome de cada marco nas paredes que olham pra avenida (até três, no lugar grande) e num totem na calçada. */
-export function criarMarcos({ avenida }, corte, metal) {
+export function criarMarcos({ avenida }, corte, metal, { letreiros }) {
+  const forca = 0.12 + letreiros;
   const marcos = avenida.marcos.map(preparar);
 
   function preparar(marco) {
@@ -29,7 +30,7 @@ export function criarMarcos({ avenida }, corte, metal) {
   function porNaParede({ texto, tipo }, parede, origem) {
     const largura = Math.min(parede.largura * 0.62, tipo === 'mercado' ? 22 : 34);
     const altura = largura * 0.16;
-    const letreiro = new Mesh(new PlaneGeometry(largura, altura), criarMaterial(texto, 1400, 224));
+    const letreiro = new Mesh(new PlaneGeometry(largura, altura), criarMaterial(texto, 1400, 224, forca));
     const alto = tipo === 'shopping' ? 11 : 6.4;
     letreiro.position.set(parede.x + parede.nx * 0.35 - origem.x, parede.y + alto - origem.y, parede.z + parede.nz * 0.35 - origem.z);
     letreiro.rotation.y = Math.atan2(parede.nx, parede.nz);
@@ -48,7 +49,7 @@ export function criarMarcos({ avenida }, corte, metal) {
     totem.rotation.y = -rumo + (lado < 0 ? 0.35 : -0.35);
     totem.scale.setScalar(1 + Math.min(0.9, Math.abs(d) / 95)); // longe da pista ele é maior, pra ler de dentro do carro
     const corpo = new Mesh(new BoxGeometry(TOTEM.largura, TOTEM.altura, 0.5).translate(0, TOTEM.altura / 2, 0), metal);
-    const nome = new Mesh(new PlaneGeometry(TOTEM.largura - 0.3, TOTEM.altura - 3.4), criarMaterial(texto, 512, 900, true));
+    const nome = new Mesh(new PlaneGeometry(TOTEM.largura - 0.3, TOTEM.altura - 3.4), criarMaterial(texto, 512, 900, forca, true));
     nome.position.set(0, TOTEM.altura / 2 + 1.4, 0.27);
     totem.add(corpo, nome);
     totem.traverse((peca) => { peca.castShadow = true; });
@@ -58,7 +59,7 @@ export function criarMarcos({ avenida }, corte, metal) {
   return { montar, marcos };
 }
 
-function criarMaterial(texto, largura, altura, isEmPe = false) {
+function criarMaterial(texto, largura, altura, forca, isEmPe = false) {
   const [fundo, letra] = CARA[texto] ?? ['#ffffff', '#111111'];
   const desenho = pintar(largura, altura, (pincel, l, a) => {
     pincel.fillStyle = fundo;
@@ -67,7 +68,7 @@ function criarMaterial(texto, largura, altura, isEmPe = false) {
     const linhas = isEmPe ? texto.split(' ') : [texto];
     linhas.forEach((linha, i) => escreverQueCaiba(pincel, linha, l / 2, (a * (i + 0.5)) / linhas.length, l * 0.88, isEmPe ? 150 : a * 0.72, 'center'));
   });
-  return new MeshStandardMaterial({ map: desenho, roughness: 0.5, side: DoubleSide, emissive: 0xffffff, emissiveMap: desenho, emissiveIntensity: 0.12 });
+  return new MeshStandardMaterial({ map: desenho, roughness: 0.5, side: DoubleSide, emissive: 0xffffff, emissiveMap: desenho, emissiveIntensity: forca });
 }
 
 /** As paredes do contorno que olham pra avenida, com nota maior pra mais larga e mais perto. */

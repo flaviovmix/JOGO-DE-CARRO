@@ -1,0 +1,87 @@
+/* A lista dos 12 efeitos, dentro da pausa. */
+.efeitos {
+  width: min(880px, 92vw);
+  text-align: center;
+}
+
+.efeitos summary {
+  display: inline-block;
+  padding: 10px 18px;
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.efeitos[open] summary {
+  color: var(--destaque);
+}
+
+.efeitos-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+  max-height: 46vh;
+  margin: 8px 0 12px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.efeito {
+  display: grid;
+  gap: 2px;
+  min-height: 58px;
+  padding: 8px 14px;
+  border: 1px solid var(--linha);
+  border-radius: 14px;
+  background: var(--vidro);
+  text-align: left;
+  opacity: 0.6;
+}
+
+.efeito strong {
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.efeito span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.efeito[aria-pressed="true"] {
+  border-color: var(--destaque);
+  opacity: 1;
+}
+
+.efeito[aria-pressed="true"] strong {
+  color: var(--destaque);
+}
+
+.efeitos .menu-botoes {
+  justify-content: center;
+}
+
+/* Com a lista aberta o fundo clareia: é olhando a rua que se vê o que cada efeito faz. */
+.pausa:has(.efeitos[open]) {
+  overflow-y: auto;
+  touch-action: pan-y;
+  background: linear-gradient(to top, rgb(14 9 6 / 0.72), rgb(14 9 6 / 0.18));
+}
+
+/* Celular deitado: a tela é baixa, então a pausa começa no alto e rola. */
+@media (max-height: 480px) {
+  .pausa:has(.efeitos[open]) {
+    align-content: start;
+    gap: 8px;
+    padding-block: 10px 16px;
+  }
+
+  .pausa:has(.efeitos[open]) .menu-titulo {
+    display: none;
+  }
+
+  .efeitos-lista {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    max-height: none;
+  }
+}

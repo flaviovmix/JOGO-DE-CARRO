@@ -1,9 +1,16 @@
+import { LER_FACHO, LER_LUZ_LARGA } from './luz-larga.js';
+
 /**
- * Ensina um material do three a receber a sombra larga (a das árvores, da pista inteira) e deixa cada
- * dono acrescentar os pedaços dele. `trocas` é uma lista de [marca do three, código que entra no lugar].
+ * Ensina um material do three a receber a luz deste jogo: a sombra larga (a das árvores e dos prédios), a luz dos
+ * postes e o liga e desliga dos materiais físicos. Cada dono acrescenta os pedaços dele: `vertice` e `fragmento` são
+ * listas de [marca do three, código que entra no lugar].
  * `sombra` é a conta de quanto sol chega ali; a parede de prédio tem a dela, senão leria a sombra dela mesma.
+ * `acimaDoChao` diz a altura do ponto, porque a luz do poste não sobe até o décimo andar.
  */
-export function vestirDeSol(material, sombraLarga, { nome, vertice = [], fragmento = [], uniformes = {}, declaraNoVertice = '', declaraNoFragmento = '', sombra = 'lerSombraLarga(vMundo, ALTURA_DO_CHAO)' }) {
+export function vestirDeSol(material, sombraLarga, {
+  nome, vertice = [], fragmento = [], uniformes = {}, declaraNoVertice = '', declaraNoFragmento = '',
+  sombra = 'lerSombraLarga(vMundo, ALTURA_DO_CHAO)', acimaDoChao = '0.0',
+}) {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, sombraLarga.uniformes, uniformes);
     shader.vertexShader = trocar(shader.vertexShader, [
@@ -12,14 +19,21 @@ export function vestirDeSol(material, sombraLarga, { nome, vertice = [], fragmen
       ...vertice,
     ]);
     shader.fragmentShader = trocar(shader.fragmentShader, [
-      ['#include <common>', `#include <common>\nvarying vec3 vMundo;\n${LER_SOMBRA_LARGA}\n${declaraNoFragmento}`],
-      ['#include <lights_fragment_end>', `#include <lights_fragment_end>\n${apagarOSol(sombra)}`],
+      ['#include <common>', `#include <common>\nvarying vec3 vMundo;\nuniform float uFisicos;\nuniform float uNormais;\n${LER_SOMBRA_LARGA}\n${LER_LUZ_LARGA}\n${LER_FACHO}\n${declaraNoFragmento}`],
+      ['#include <lights_fragment_end>', `#include <lights_fragment_end>\n${iluminar(sombra, acimaDoChao)}`],
+      ...(material.isMeshStandardMaterial ? [['#include <lights_physical_fragment>', MATERIAL_FISICO]] : []),
       ...fragmento,
     ]);
   };
   // O three guarda os programas pelo texto da função; aqui a função é a mesma pra todos, então o nome separa.
   material.customProgramCacheKey = () => nome;
   return material;
+}
+
+/** Materiais sem nada de especial (poste, abrigo, lataria do trânsito): só recebem a mesma luz dos outros. */
+export function vestirTodosDeSol(materiais, sombraLarga) {
+  Object.values(materiais).forEach((material) => vestirDeSol(material, sombraLarga, { nome: 'comum' }));
+  return materiais;
 }
 
 function trocar(codigo, trocas) {
@@ -51,11 +65,23 @@ float lerSombraLarga(vec3 lugar, float alturaDoChao) {
 }
 `;
 
-const apagarOSol = (sombra) => /* glsl */`
+/** Com os materiais físicos desligados tudo vira a mesma massa fosca. */
+const MATERIAL_FISICO = /* glsl */`
+roughnessFactor = mix(1.0, roughnessFactor, uFisicos);
+metalnessFactor *= uFisicos;
+#include <lights_physical_fragment>
+#ifdef USE_CLEARCOAT
+material.clearcoat *= uFisicos;
+#endif
+`;
+
+const iluminar = (sombra, acimaDoChao) => /* glsl */`
 #ifndef ALTURA_DO_CHAO
 #define ALTURA_DO_CHAO vMundo.y
 #endif
 float solQueChega = ${sombra};
 reflectedLight.directDiffuse *= solQueChega;
 reflectedLight.directSpecular *= solQueChega;
+float olhaPraCima = max(dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.0);
+reflectedLight.indirectDiffuse += diffuseColor.rgb * (lerLuzDosPostes(vMundo, olhaPraCima, ${acimaDoChao}) + lerFacho(vMundo, olhaPraCima));
 `;

@@ -6,12 +6,14 @@ import { vestirDeSol } from '../ceu/material-com-sol.js';
  * que jeito de prédio é; janela, varanda, vitrine e telha são desenhadas por conta, sem textura nenhuma.
  * Os números dos jeitos são a ordem da lista JEITOS do exporta_pra_web.py.
  */
-export function criarMaterialDaFachada(grao, sombraLarga) {
-  const uniformes = { uRelevo: { value: grao }, uNoite: { value: 0 } };
+/** `janelas`: de 0 a 1, quantas estão acesas. */
+export function criarMaterialDaFachada(grao, sombraLarga, janelas) {
+  const uniformes = { uRelevo: { value: grao }, uNoite: { value: janelas } };
   const material = vestirDeSol(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0 }), sombraLarga, {
     nome: 'fachada-da-avenida',
     // A parede pega a sombra do chão na frente dela (a árvore da calçada), só até a altura da árvore; o telhado, nenhuma.
     sombra: 'isLaje ? 1.0 : mix(lerSombraLarga(vMundo + vFora * 2.5, vMundo.y), 1.0, smoothstep(4.0, 11.0, vParede.y))',
+    acimaDoChao: 'vParede.y',
     uniformes,
     declaraNoVertice: 'attribute vec4 parede;\nattribute vec4 jeito;\nvarying vec4 vParede;\nflat varying vec4 vJeito;\nvarying vec3 vFora;',
     vertice: [['#include <begin_vertex>', '#include <begin_vertex>\nvParede = parede;\nvJeito = jeito;\nvFora = normal;']],
@@ -21,6 +23,7 @@ export function criarMaterialDaFachada(grao, sombraLarga) {
       ['#include <roughnessmap_fragment>', 'float roughnessFactor = aspereza;'],
       ['#include <metalnessmap_fragment>', 'float metalnessFactor = metalico;'],
       ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += acesa;'],
+      ['#include <normal_fragment_maps>', RELEVO],
     ],
   });
   material.userData.uniformes = uniformes;
@@ -59,6 +62,18 @@ vec3 corDeLoja(float sorte) {
   if (sorte < 0.7) return vec3(0.03, 0.27, 0.12);
   if (sorte < 0.85) return vec3(0.05, 0.05, 0.055);
   return vec3(0.6, 0.59, 0.56);
+}
+`;
+
+/** De perto o reboco tem grão e o vidro entorta um pouco cada um pro seu lado: é o que faz a fachada espelhar em pedaços. */
+const RELEVO = /* glsl */`
+if (!isLaje) {
+  vec3 aoLongoDaParede = normalize(vec3(-vFora.z, 0.0, vFora.x));
+  float perto = 1.0 / (1.0 + length(vMundo - cameraPosition) * 0.03);
+  vec2 grao2 = (texture2D(uRelevo, vec2(aoLado, acima) * 0.45).rg - 0.5) * perto * smoothstep(0.3, 0.7, aspereza);
+  vec2 torto = (vec2(sortear(floor(vec2(aoLado / 1.6, acima / 3.6)) + sorte), sortear(floor(vec2(aoLado / 1.6, acima / 3.6)) + 7.0 + sorte)) - 0.5) * 0.035 * (1.0 - smoothstep(0.1, 0.3, aspereza));
+  vec3 inclina = aoLongoDaParede * (grao2.x + torto.x) + vec3(0.0, grao2.y + torto.y, 0.0);
+  normal = normalize(normal + (viewMatrix * vec4(inclina, 0.0)).xyz * uNormais);
 }
 `;
 
@@ -166,7 +181,11 @@ if (isLaje) {
   float janelaDeCima = dentroDe(vec2((fract(aoLado / 4.0) - 0.5) * 4.0, (fract((acima - 4.6) / 4.2) - 0.5) * 4.2), vec2(1.5, 0.85)) * step(5.0, acima) * step(acima, alturaDoPredio - 1.0) * step(0.45, sorte);
   cor = mix(cor, vec3(0.035, 0.048, 0.055), janelaDeCima);
   aspereza = mix(aspereza, 0.12, max(vitrine, janelaDeCima));
-  acesa = (vec3(1.0, 0.86, 0.62) * vitrine * 1.7 + cor * (letreiro * 1.8 + letras * 2.0) + vec3(0.8, 0.9, 1.0) * janelaDeCima * step(0.5, qualLoja)) * uNoite;
+  // De noite uma em cada três lojas já fechou; na aberta, a luz vem do teto e a mercadoria faz sombra.
+  float isAberta = step(0.34, sortear(vec2(loja * 1.7, floor(sorte * 173.0))));
+  float mercadoria = step(0.45, sortear(vec2(floor(aoLado * 1.3), floor(sorte * 71.0)))) * step(acima, 0.7 + 1.1 * sortear(vec2(floor(aoLado * 1.3), 5.0)));
+  vec3 luzDaLoja = mix(vec3(1.0, 0.8, 0.52), vec3(0.78, 0.9, 1.0), step(0.6, qualLoja)) * mix(0.35, 0.95, smoothstep(0.2, 3.0, acima)) * (1.0 - 0.72 * mercadoria);
+  acesa = (luzDaLoja * vitrine * isAberta * 0.62 + cor * (letreiro * 0.9 + letras * 1.5) * isAberta + vec3(0.8, 0.9, 1.0) * janelaDeCima * step(0.5, qualLoja)) * uNoite;
 } else if (qual < 4.5) {
   // Escritório: pele de vidro com a malha dos caixilhos, e a base de pedra.
   vec2 p = vec2((fract(aoLado / 1.6) - 0.5) * 1.6, (fract(acima / 3.6) - 0.5) * 3.6);

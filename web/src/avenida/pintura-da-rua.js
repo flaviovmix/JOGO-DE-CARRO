@@ -1,5 +1,6 @@
 import { Mesh, MeshStandardMaterial } from 'three';
 import { vestirDeSol } from '../ceu/material-com-sol.js';
+import { DECLARA_MOLHADO } from '../realismo/molhado.js';
 import { criarMontagem } from './montagem.js';
 
 const DESENHO = { zebra: 0, retencao: 1, caixaAmarela: 2 };
@@ -13,8 +14,8 @@ export function criarPinturaDaRua({ avenida }, corte, grao, sombraLarga) {
     uniformes: { uRelevo: { value: grao } },
     declaraNoVertice: 'attribute vec4 tinta;\nvarying vec4 vTinta;',
     vertice: [['#include <begin_vertex>', '#include <begin_vertex>\nvTinta = tinta;']],
-    declaraNoFragmento: 'varying vec4 vTinta;\nuniform sampler2D uRelevo;',
-    fragmento: [['#include <map_fragment>', PINTA]],
+    declaraNoFragmento: `varying vec4 vTinta;\nuniform sampler2D uRelevo;\n${DECLARA_MOLHADO}`,
+    fragmento: [['#include <map_fragment>', PINTA], ['#include <opaque_fragment>', MOLHAR]],
   });
 
   function montar({ de, ate, origem }) {
@@ -86,4 +87,11 @@ if (vTinta.z < 0.5) {
 float gasto = smoothstep(0.2, 0.62, texture2D(uRelevo, vMundo.xz * 0.42).b * 0.45 + texture2D(uRelevo, vMundo.xz * 0.077).a * 0.65);
 diffuseColor = vec4(cor, tem * (0.35 + 0.65 * gasto));
 if (diffuseColor.a < 0.02) discard;
+diffuseColor.rgb *= mix(1.0, 0.55, uMolhado);
+`;
+
+/** A tinta fica debaixo da mesma lâmina de água da rua. */
+const MOLHAR = /* glsl */`
+outgoingLight = espelhar(outgoingLight, vMundo, vec2(0.0), uMolhado, medirPoca(vMundo.xz) * uMolhado);
+#include <opaque_fragment>
 `;

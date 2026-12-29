@@ -193,7 +193,7 @@ diffuseColor.rgb = cor;
 /** Cada copa pega o sol de um lado: sem isso a mata de longe parece um pano liso. */
 const RELEVO_DAS_COPAS = /* glsl */`
 vec2 tombo = (texture2D(uRelevo, lugar * 0.019).rg - 0.5) * 1.5 + (texture2D(uRelevo, lugar * 0.057).rg - 0.5) * 1.1;
-normal = normalize(normal + (viewMatrix * vec4(tombo.x, 0.0, tombo.y, 0.0)).xyz * quantoDeCopa * 1.6);
+normal = normalize(normal + (viewMatrix * vec4(tombo.x, 0.0, tombo.y, 0.0)).xyz * quantoDeCopa * 1.6 * uNormais);
 `;
 
 function criarAgua(regiao, grao, sombraLarga) {
@@ -211,5 +211,5 @@ function criarAgua(regiao, grao, sombraLarga) {
 const ONDAS = /* glsl */`
 float daCamera = length(vMundo - cameraPosition);
 vec2 onda = texture2D(uRelevo, vMundo.xz * 0.013 + uCorrente).rg + texture2D(uRelevo, vMundo.xz * 0.031 - uCorrente * 1.7).rg - 1.0;
-normal = normalize(normal + (viewMatrix * vec4(onda.x * 0.5, 0.0, onda.y * 0.5, 0.0)).xyz / (1.0 + daCamera * 0.002));
+normal = normalize(normal + (viewMatrix * vec4(onda.x * 0.5, 0.0, onda.y * 0.5, 0.0)).xyz * uNormais / (1.0 + daCamera * 0.002));
 `;

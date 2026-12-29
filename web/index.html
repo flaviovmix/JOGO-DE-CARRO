@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="./css/base.css">
     <link rel="stylesheet" href="./css/painel.css">
     <link rel="stylesheet" href="./css/menu.css">
+    <link rel="stylesheet" href="./css/efeitos.css">
     <link rel="stylesheet" href="./css/toque.css">
     <script type="importmap">
       { "imports": { "three": "./vendor/three.module.min.js" } }
@@ -58,7 +59,8 @@
 
     <main class="menu">
       <h1 class="menu-titulo">Avenida das Américas</h1>
-      <div class="largadas" role="group" aria-label="De onde sair" hidden></div>
+      <div class="escolhas climas" role="group" aria-label="Como está o tempo" hidden></div>
+      <div class="escolhas largadas" role="group" aria-label="De onde sair" hidden></div>
       <div class="menu-botoes">
         <button class="botao botao-principal" type="button" data-acao="correr">Dirigir</button>
       </div>
@@ -80,6 +82,14 @@
         <button class="botao" type="button" data-acao="som">Som ligado</button>
         <button class="botao" type="button" data-acao="sair">Sair</button>
       </div>
+      <details class="efeitos">
+        <summary>Os 12 efeitos</summary>
+        <div class="efeitos-lista" role="group" aria-label="Ligar e desligar cada efeito"></div>
+        <div class="menu-botoes">
+          <button class="escolha" type="button" data-efeitos="todos">Ligar todos</button>
+          <button class="escolha" type="button" data-efeitos="nenhum">Desligar todos</button>
+        </div>
+      </details>
     </section>
 
     <div class="carregando" role="status">

@@ -20,6 +20,7 @@ export function criarSombraLarga(caixa, direcaoDoSol, tamanho) {
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const copias = new WeakMap();
   const materiais = new Map();
+  let isLigada = true;
   mudarCaixa(caixa);
 
   function mudarCaixa({ x0, z0, largura, fundo }) {
@@ -37,7 +38,12 @@ export function criarSombraLarga(caixa, direcaoDoSol, tamanho) {
     renderer.render(cena, camera);
     renderer.setRenderTarget(null);
     renderer.setClearColor(corDeAntes, alfaDeAntes);
-    uniformes.uTemSombraLarga.value = 1;
+    uniformes.uTemSombraLarga.value = isLigada ? 1 : 0;
+  }
+
+  function aplicar({ sombras }) {
+    isLigada = sombras;
+    uniformes.uTemSombraLarga.value = isLigada ? 1 : 0;
   }
 
   function pegarCopia(malha) {
@@ -65,7 +71,7 @@ export function criarSombraLarga(caixa, direcaoDoSol, tamanho) {
     return materiais.get(chave);
   }
 
-  return { uniformes, carimbar, mudarCaixa };
+  return { uniformes, carimbar, mudarCaixa, aplicar };
 }
 
 const VERTICE = /* glsl */`

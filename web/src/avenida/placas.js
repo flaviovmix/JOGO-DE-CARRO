@@ -9,7 +9,7 @@ const RUMOS = [
 ];
 
 /** Placa verde de rumo em poste curvo, placa azul do BRT na estação e o limite de velocidade. */
-export function criarPlacas(avenida, corte, metal) {
+export function criarPlacas(avenida, corte, metal, { letreiros }) {
   const hasteAlta = new CylinderGeometry(0.09, 0.13, 6.2, 10).translate(0, 3.1, 0);
   const braco = new CylinderGeometry(0.07, 0.09, 3.1, 8).rotateZ(1.25).translate(-1.45, 6.6, 0);
   const hasteBaixa = new CylinderGeometry(0.035, 0.035, 2.6, 8).translate(0, 1.3, 0);
@@ -33,6 +33,11 @@ export function criarPlacas(avenida, corte, metal) {
     return lista.filter(({ s }) => s >= de * avenida.passo && s < ate * avenida.passo).map((placa) => fincar(placa, origem)).filter(Boolean);
   }
 
+  /** De noite a película da placa devolve a luz do farol: ela fica legível sem acender como letreiro. */
+  function criarChapa(desenho) {
+    return new MeshStandardMaterial({ map: desenho, roughness: 0.45, side: DoubleSide, emissive: 0xffffff, emissiveMap: desenho, emissiveIntensity: letreiros * 0.22 });
+  }
+
   function fincar({ s, tipo, desenho, tamanho }, origem) {
     if (corte.tunel[Math.round(s / avenida.passo)]) return null;
     const tira = corte.tiras.find(({ nome }) => nome === (tipo === 'canteiro' ? 'meio-4' : 'pista-do-jogo'));
@@ -42,7 +47,7 @@ export function criarPlacas(avenida, corte, metal) {
     const grupo = new Group();
     grupo.position.set(x - origem.x, y - origem.y, z - origem.z);
     grupo.rotation.y = -rumo;
-    const chapa = new Mesh(new PlaneGeometry(...tamanho), new MeshStandardMaterial({ map: desenho(), roughness: 0.45, side: DoubleSide }));
+    const chapa = new Mesh(new PlaneGeometry(...tamanho), criarChapa(desenho()));
     if (tipo === 'alta') {
       chapa.position.set(-2.35, 6.35, 0.12);
       grupo.add(marcarDividida(new Mesh(hasteAlta, metal)), marcarDividida(new Mesh(braco, metal)));

@@ -11,9 +11,16 @@ const MESMA_PONTA = 3; //      m: duas passarelas que acabam tão perto são a m
 
 /** As passarelas do mapa, no lugar e no desenho de lá: tabuleiro, guarda-corpo, pilares e escada na ponta solta. */
 export function criarPassarelas({ coisas }, corte, concreto) {
-  const lista = coisas.passarelas.map(({ pontos }) => ({ pontos: emMetros(pontos) }));
+  const lista = coisas.passarelas.map(({ pontos }) => ({ pontos: emMetros(pontos) })).filter(atravessa);
   const porPedaco = repartirPorPedaco(lista, corte.regua);
   const metal = new MeshStandardMaterial({ color: 0xb9bec1, roughness: 0.5, metalness: 0.4 });
+
+  /** A calçada de uma ponte também é passarela no mapa: a que corre ao longo da avenida fica de fora. */
+  function atravessa({ pontos }) {
+    const lugares = pontos.map(({ x, y: z }) => corte.regua.localizar(x, z));
+    const medir = (nome) => Math.max(...lugares.map((lugar) => lugar[nome])) - Math.min(...lugares.map((lugar) => lugar[nome]));
+    return medir('s') < 70 || medir('d') > medir('s') * 0.6;
+  }
 
   function montar({ numero, origem }) {
     const doPedaco = porPedaco.get(numero) ?? [];

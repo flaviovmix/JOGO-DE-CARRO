@@ -1,4 +1,5 @@
 import { BackSide, DirectionalLight, EquirectangularReflectionMapping, HalfFloatType, LinearFilter, Mesh, PMREMGenerator, RepeatWrapping, ShaderMaterial, SphereGeometry, WebGLRenderTarget } from 'three';
+import { NO_REFLEXO } from '../imagem/espelho.js';
 import { criarPasse } from '../imagem/passe.js';
 import { CEU_EM_PANORAMA } from './nuvens.js';
 
@@ -12,6 +13,8 @@ export function criarCeu(renderer, cena, clima, { larguraDoPanorama, passosDaNuv
   const cupula = criarCupula(panorama.texture);
   const sol = criarSol(clima, tamanhoDaSombra);
   cena.add(cupula, sol, sol.target);
+  [cupula, sol].forEach((peca) => peca.layers.enable(NO_REFLEXO));
+  let semNuvens = null;
 
   /** Pinta em fatias pra tela não travar; `aoAvancar` recebe de 0 a 1. */
   async function pintar(aoAvancar, respirar) {
@@ -28,6 +31,21 @@ export function criarCeu(renderer, cena, clima, { larguraDoPanorama, passosDaNuv
     pincel.dispose();
   }
 
+  /** O céu limpo só é pintado se alguém desligar as nuvens. */
+  function aplicar({ nuvens, sombras }) {
+    if (!nuvens && !semNuvens) semNuvens = pintarSemNuvens();
+    cupula.material.uniforms.uPanorama.value = (nuvens ? panorama : semNuvens).texture;
+    sol.shadow.intensity = sombras ? 1 : 0;
+  }
+
+  function pintarSemNuvens() {
+    const limpo = criarPanorama(larguraDoPanorama);
+    const pincel = criarPasse(CEU_EM_PANORAMA, { ...criarUniformes(clima, 1), uCobertura: { value: 0 } });
+    pincel.pintar(renderer, limpo);
+    pincel.dispose();
+    return limpo;
+  }
+
   /** A sombra de perto anda de ponto em ponto pra borda não tremer. */
   function acompanhar({ x, y, z }) {
     cupula.position.set(x, 0, z);
@@ -37,7 +55,7 @@ export function criarCeu(renderer, cena, clima, { larguraDoPanorama, passosDaNuv
     sol.position.set(px, y, pz).addScaledVector(clima.direcaoDoSol, 60);
   }
 
-  return { pintar, acompanhar, panorama: panorama.texture };
+  return { pintar, acompanhar, aplicar, panorama: panorama.texture };
 }
 
 function criarPanorama(largura) {

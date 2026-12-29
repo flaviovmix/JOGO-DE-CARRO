@@ -2,14 +2,24 @@ import { Scene } from 'three';
 import { criarAmbienteDoCarro } from './carro/ambiente-do-carro.js';
 import { criarCarroDesenhado } from './carro/carro.js';
 import { criarFantasma } from './carro/fantasma.js';
+import { PONTA_DA_FRENTE } from './carro/medidas.js';
 import { criarCeu } from './ceu/ceu.js';
 import { ligarNeblina } from './ceu/neblina.js';
+import { criarLuzLarga } from './ceu/luz-larga.js';
 import { criarSombraLarga } from './ceu/sombra-larga.js';
+import { mostrarNoReflexo } from './imagem/espelho.js';
+import { criarLampadasApagadas } from './imagem/luz-no-ar.js';
+import { criarBorrifo } from './efeitos/borrifo.js';
+import { criarChuva } from './efeitos/chuva.js';
 import { criarFaiscas } from './efeitos/faiscas.js';
 import { criarFogoDoTurbo } from './efeitos/fogo-do-turbo.js';
 import { criarFumaca } from './efeitos/fumaca.js';
 import { criarMarcasDePneu } from './efeitos/marcas-de-pneu.js';
 import { criarRelevoDoAsfalto } from './pista/texturas.js';
+import { criarNumerosComuns } from './realismo/lista.js';
+import { criarNumerosDoMolhado } from './realismo/molhado.js';
+
+const BORRIFO_DE_QUEM_ESTA_PERTO = 130; //  m
 
 /**
  * O que todo lugar tem: céu, sol, carro, fantasma e efeitos. O resto (a pista, a avenida) é o cenário,
@@ -20,8 +30,11 @@ export function criarMundo(renderer, { lugar, clima, perfil, som }) {
   ligarNeblina(cena, clima); // antes de qualquer material
   const ceu = criarCeu(renderer, cena, clima, perfil);
   const sombraLarga = criarSombraLarga(lugar.caixaDaSombra, clima.direcaoDoSol, perfil.sombraLarga);
+  // Todo material vestido de sol lê estes números: é por eles que cada efeito liga e desliga.
+  const numeros = Object.assign(sombraLarga.uniformes, criarNumerosComuns(clima), criarNumerosDoMolhado(clima));
+  const luzLarga = criarLuzLarga(sombraLarga);
   const grao = criarRelevoDoAsfalto();
-  const carro = criarCarroDesenhado(sombraLarga);
+  const carro = criarCarroDesenhado(sombraLarga, clima);
   const fantasma = criarFantasma();
   const fogo = criarFogoDoTurbo();
   const fumaca = criarFumaca({ clima }, perfil);
@@ -29,7 +42,13 @@ export function criarMundo(renderer, { lugar, clima, perfil, som }) {
   const faiscas = criarFaiscas(perfil);
   carro.corpo.add(fogo.grupo);
   cena.add(marcas.malha, carro.chassi, fantasma.grupo, fumaca.malha, faiscas.malha);
-  const cenario = lugar.criarCenario({ cena, renderer, lugar, clima, perfil, grao, sombraLarga, som });
+  const cenario = lugar.criarCenario({ cena, renderer, lugar, clima, perfil, grao, sombraLarga, luzLarga, som });
+  const chuva = criarChuva(cenario.lampadasNoAr ?? criarLampadasApagadas(), clima, perfil);
+  const borrifo = criarBorrifo(clima, perfil);
+  const particulas = [fumaca, faiscas, marcas];
+  cena.add(chuva.malha, borrifo.malha);
+  mostrarNoReflexo(carro.chassi);
+  carro.contato.layers.set(0);
 
   let ambiente = null;
 
@@ -52,7 +71,35 @@ export function criarMundo(renderer, { lugar, clima, perfil, som }) {
     faiscas.animar(estado, tempo);
     fantasma.animar(lugarDoFantasma, estado);
     ceu.acompanhar(estado);
-    ambiente?.escurecer(cenario.lerEscuro?.() ?? 0);
+    numeros.uTempo.value = tempo;
+    apontarFarol(estado);
+    const escuro = cenario.lerEscuro?.() ?? 0;
+    ambiente?.escurecer(escuro);
+    chuva.animar(estado, tempo, escuro);
+    if (clima.molhado > 0) borrifo.animar(juntarQuemEspirraAgua(estado), tempo, dt, escuro);
+  }
+
+  function apontarFarol({ x, y, z, rumo }) {
+    const [sen, cos] = [Math.sin(rumo), Math.cos(rumo)];
+    const { value: farol } = numeros.uFacho;
+    farol.set(x - sen * PONTA_DA_FRENTE, z + cos * PONTA_DA_FRENTE, y, farol.w);
+    numeros.uFachoRumo.value.set(sen, -cos);
+  }
+
+  function juntarQuemEspirraAgua(estado) {
+    const { x, y, z, rumo, velocidade, isNoAr } = estado;
+    const vizinhos = cenario.listarCarrosPertos?.(estado.lugar.s, BORRIFO_DE_QUEM_ESTA_PERTO) ?? [];
+    return isNoAr ? vizinhos : [{ chave: 'jogador', x, y, z, rumo, velocidade, isJogador: true }, ...vizinhos];
+  }
+
+  /** `ligados`: { malha: true, materiais: false... }, um por efeito da lista em src/realismo/lista.js. */
+  function aplicar(ligados) {
+    numeros.uFisicos.value = ligados.materiais ? 1 : 0;
+    numeros.uNormais.value = ligados.normais ? 1 : 0;
+    [sombraLarga, ceu, carro, chuva, borrifo].forEach((peca) => peca.aplicar(ligados));
+    ambiente?.aplicar(ligados);
+    cenario.aplicar?.(ligados);
+    particulas.forEach(({ malha }) => { malha.visible = ligados.particulas; });
   }
 
   /** Desenha uma vez com tudo à vista, até o que está atrás da câmera: a placa recebe tudo agora, não no meio da curva. */
@@ -68,8 +115,8 @@ export function criarMundo(renderer, { lugar, clima, perfil, som }) {
 
   function limpar() {
     cenario.limpar();
-    [fumaca, marcas, faiscas].forEach((efeito) => efeito.limpar());
+    [fumaca, marcas, faiscas, borrifo].forEach((efeito) => efeito.limpar());
   }
 
-  return { cena, ceu, carro, cenario, animar, aquecer, limpar, ligarAmbiente };
+  return { cena, ceu, carro, cenario, numeros, animar, aplicar, aquecer, limpar, ligarAmbiente };
 }

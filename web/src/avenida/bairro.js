@@ -13,7 +13,7 @@ export function criarBairro({ ruas, coisas }, corte, grao, sombraLarga, pecasDoC
   const material = vestirDeSol(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), sombraLarga, {
     nome: 'rua-do-bairro', uniformes: { uRelevo: { value: grao } },
     declaraNoVertice: 'attribute vec3 rua;\nvarying vec3 vRua;', vertice: [['#include <begin_vertex>', '#include <begin_vertex>\nvRua = rua;']],
-    declaraNoFragmento: 'varying vec3 vRua;\nuniform sampler2D uRelevo;', fragmento: [['#include <map_fragment>', COR]],
+    declaraNoFragmento: 'varying vec3 vRua;\nuniform sampler2D uRelevo;\nuniform float uMolhado;', fragmento: [['#include <map_fragment>', COR], ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.3, uMolhado);']],
   });
   const porPedaco = repartirPorPedaco(ruas.map(({ l, p }) => ({ largura: l, pontos: emMetros(p) })), corte.regua);
   const patios = repartirPorPedaco(coisas.estacionamentos.filter(({ pontos }) => pontos.length >= 8).map(({ pontos }) => ({ pontos: emMetros(pontos) })), corte.regua);
@@ -93,4 +93,5 @@ float mancha = texture2D(uRelevo, vMundo.xz * 0.019).a;
 diffuseColor.rgb = mix(vec3(0.21, 0.198, 0.178), vec3(0.32, 0.3, 0.265), mancha) * (0.72 + 0.4 * grao.b);
 float beira = vRua.y * 0.5 - abs(vRua.x);
 if (vRua.y > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.4, 0.385, 0.35) * (0.8 + 0.3 * grao.b), 1.0 - smoothstep(0.18, 0.24, beira));
+diffuseColor.rgb *= mix(1.0, 0.5, uMolhado);
 `;

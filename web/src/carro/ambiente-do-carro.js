@@ -16,5 +16,12 @@ export function criarAmbienteDoCarro(chassi, { ceu, forcaDoCeu, tunel, forcaDoTu
     });
   }
 
-  return { escurecer };
+  const comoEram = [...materiais].map((material) => ({ material, roughness: material.roughness, metalness: material.metalness }));
+
+  /** Sem os materiais físicos, cromo, borracha e pintura ficam todos com a mesma massa fosca. */
+  function aplicar({ materiais: isFisico }) {
+    comoEram.forEach(({ material, roughness, metalness }) => Object.assign(material, isFisico ? { roughness, metalness } : { roughness: 1, metalness: 0 }));
+  }
+
+  return { escurecer, aplicar };
 }

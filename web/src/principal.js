@@ -6,8 +6,10 @@ import { criarJogo } from './jogo.js';
 import { escolherLugar } from './lugares.js';
 import { criarMundo } from './mundo.js';
 import { criarVigiaDoRitmo, escolherPerfil } from './qualidade.js';
+import { ligarTodos } from './realismo/lista.js';
 import { criarSom } from './som/som.js';
 import { criarMenu } from './tela/menu.js';
+import { criarPainelDosEfeitos } from './tela/painel-dos-efeitos.js';
 import { criarPainel } from './tela/painel.js';
 
 const PASSO_MAXIMO = 0.05;
@@ -23,8 +25,8 @@ const renderer = criarRenderer();
 const som = criarSom();
 const mundo = criarMundo(renderer, { lugar, clima, perfil, som });
 const perseguicao = criarCamera(lugar.tracado.isFechado ? {} : { longe: ENXERGA_ATE });
-const quadro = criarQuadro(renderer, mundo.cena, perseguicao.camera, { clima, ...perfil });
-const ritmo = criarVigiaDoRitmo(perfil, ajustarTamanho);
+const quadro = criarQuadro(renderer, mundo.cena, perseguicao.camera, { clima, ...perfil, numeros: mundo.numeros, lampadas: mundo.cenario.lampadasNoAr });
+const ritmo = criarVigiaDoRitmo(perfil, clima, { aoMudarNitidez: ajustarTamanho, aoNaoAguentar: () => aliviar() });
 const painel = criarPainel(document, lugar);
 const obstaculos = { bater: () => 0 };
 const jogo = criarJogo({ lugar, obstaculos });
@@ -41,7 +43,10 @@ const acoes = {
   },
 };
 const controles = criarControles(document.querySelectorAll('[data-comando]'), { aoAcionar: (acao) => acionar(acao) });
+// O celular começa sem o desfoque, que é o que mais pesa nele; no painel dá pra ligar.
+const ligados = { ...ligarTodos(), desfoque: perfil.temDesfoque };
 criarMenu(document, lugar, { aoEscolherLargada: (largadaPedida) => mudarDeLugar(largadaPedida) });
+const painelDosEfeitos = criarPainelDosEfeitos(document, clima, ligados, aplicarEfeitos);
 let ultimoInstante = 0;
 let isMudandoDeLugar = false;
 let isSemCarro = false; // só as fotos de prova escondem o carro
@@ -76,12 +81,27 @@ function ajustarTamanho() {
 async function carregar() {
   await mundo.ceu.pintar((parte) => { barra.value = 0.15 + parte * 0.35; }, respirar);
   mundo.ligarAmbiente();
+  aplicarEfeitos(ligados);
   await mundo.cenario.montar(jogo.estado.carro.lugar.s, (parte) => { barra.value = 0.5 + parte * 0.45; }, respirar);
   Object.assign(obstaculos, mundo.cenario.lerObstaculos());
   avancar(0);
   mundo.aquecer(() => desenhar(0));
   barra.value = 1;
   await respirar();
+}
+
+/** Troca os efeitos ligados. Tudo muda por número: nenhum programa novo no meio do jogo. */
+function aplicarEfeitos(novos) {
+  Object.assign(ligados, novos);
+  mundo.aplicar(ligados);
+  quadro.aplicar(ligados);
+}
+
+/** O aparelho não acompanha nem com a tela menos nítida: sai o espelho da rua, que desenha a cena duas vezes. */
+function aliviar() {
+  if (clima.molhado === 0) return;
+  aplicarEfeitos({ reflexo: false });
+  painelDosEfeitos.mostrar();
 }
 
 /** Outra largada: monta o pedaço novo da avenida com o carro parado lá. */
@@ -118,7 +138,7 @@ function avancar(dt) {
 function desenhar(dt) {
   const { carro, tempo } = jogo.estado;
   mundo.carro.chassi.visible = !isSemCarro && (document.body.dataset.tela === 'menu' || !perseguicao.isPresa());
-  quadro.desenhar({ tempo, dt, vento: carro.turbo.forca, mundoPraCarro: perseguicao.mundoPraCarro });
+  quadro.desenhar({ tempo, dt, vento: carro.turbo.forca, mundoPraCarro: perseguicao.mundoPraCarro, escuro: mundo.cenario.lerEscuro?.() ?? 0, plano: mundo.cenario.acharPlanoDaRua?.(carro) });
 }
 
 function recomecar(jeito) {
@@ -157,4 +177,4 @@ function ligarBotoes() {
 }
 
 // Porta de prova: a conferência em qa/ anda o jogo sem esperar o relógio.
-globalThis.provaDoJogo = { jogo, som, lugar, mundo, tracado: lugar.tracado, ritmo, perseguicao, avancar, desenhar, girar, renderer, mudarDeLugar, esconderCarro: () => { isSemCarro = true; } };
+globalThis.provaDoJogo = { jogo, som, lugar, mundo, tracado: lugar.tracado, ritmo, perseguicao, avancar, desenhar, girar, renderer, mudarDeLugar, aplicarEfeitos, esconderCarro: () => { isSemCarro = true; } };

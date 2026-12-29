@@ -1,5 +1,6 @@
 import { Mesh, MeshStandardMaterial } from 'three';
 import { vestirDeSol } from '../ceu/material-com-sol.js';
+import { DECLARA_MOLHADO } from '../realismo/molhado.js';
 import { CLAREAR_NO_TUNEL, LUZ_DO_TUNEL } from './luz-do-tunel.js';
 import { criarMontagem } from './montagem.js';
 
@@ -16,7 +17,7 @@ export function criarFabricaDeRua(corte, grao, sombraLarga, luzDoTunel) {
   const material = criarMaterialDaRua(grao, sombraLarga, luzDoTunel);
   const concreto = vestirDeSol(new MeshStandardMaterial({ color: 0xa8a297, roughness: 0.9 }), sombraLarga, {
     nome: 'muro-da-avenida', uniformes: { uRelevo: { value: grao } }, declaraNoFragmento: 'uniform sampler2D uRelevo;',
-    fragmento: [['#include <map_fragment>', MURO_MANCHADO]],
+    fragmento: [['#include <map_fragment>', MURO_MANCHADO], ['#include <normal_fragment_maps>', REBOCO]],
   });
 
   function montar({ de, ate, origem }) {
@@ -130,12 +131,12 @@ function criarMaterialDaRua(grao, sombraLarga, luzDoTunel) {
     uniformes: { uRelevo: { value: grao }, ...luzDoTunel.uniformes },
     declaraNoVertice: 'attribute vec4 faixa;\nattribute vec2 jeito;\nvarying vec4 vFaixa;\nvarying vec2 vJeito;',
     vertice: [['#include <begin_vertex>', '#include <begin_vertex>\nvFaixa = faixa;\nvJeito = jeito;']],
-    declaraNoFragmento: DECLARA + LUZ_DO_TUNEL,
+    declaraNoFragmento: DECLARA + DECLARA_MOLHADO + LUZ_DO_TUNEL,
     fragmento: [
       ['#include <map_fragment>', COR],
       ['#include <roughnessmap_fragment>', 'float roughnessFactor = aspereza;'],
       ['#include <normal_fragment_maps>', NORMAL],
-      ['#include <opaque_fragment>', CLAREAR_NO_TUNEL],
+      ['#include <opaque_fragment>', `outgoingLight = espelhar(outgoingLight, vMundo, graoNoMundo.xz, quantoMolha, poca);\n${CLAREAR_NO_TUNEL}`],
     ],
   });
 }
@@ -144,6 +145,12 @@ const MURO_MANCHADO = /* glsl */`
 float escorrido = texture2D(uRelevo, vec2((vMundo.x + vMundo.z) * 0.11, vMundo.y * 0.02)).a;
 float sujo = texture2D(uRelevo, vec2((vMundo.x + vMundo.z) * 0.9, vMundo.y * 0.7)).b;
 diffuseColor.rgb *= (0.5 + 0.7 * escorrido) * (0.8 + 0.35 * sujo);
+`;
+
+/** O reboco da mureta: o mesmo grão do asfalto, posto em pé. */
+const REBOCO = /* glsl */`
+vec2 emPe = texture2D(uRelevo, vec2(vMundo.x + vMundo.z, vMundo.y) * 0.7).rg - 0.5;
+normal = normalize(normal + (viewMatrix * vec4(emPe.x, emPe.y, -emPe.x, 0.0)).xyz * 0.9 * uNormais / (1.0 + length(vMundo - cameraPosition) * 0.05));
 `;
 
 /** O chão do canteiro e os fios de grama leem a mesma conta: o fio nasce na cor do que está embaixo. */
@@ -236,11 +243,18 @@ if (codigo < 0.5) {
   asfalto = mix(topo, asfalto, smoothstep(0.35, 0.65, vJeito.y));
   relevoForte = mix(1.6, 1.0, vJeito.y);
 }
-diffuseColor.rgb = asfalto;
+// A água segura a luz dentro do asfalto: molhado, ele escurece. A grama só fica um pouco mais funda; o túnel é seco.
+bool isGramado = codigo > 1.5 && codigo < 2.5;
+float encharca = uMolhado * (1.0 - medirEscuro(metros));
+float quantoMolha = isGramado ? 0.0 : encharca;
+float poca = medirPoca(lugar) * quantoMolha;
+diffuseColor.rgb = asfalto * mix(1.0, isGramado ? 0.72 : mix(0.46, 0.34, poca), encharca);
+aspereza = mix(aspereza, mix(0.33, 0.07, poca), quantoMolha);
 `;
 
 const NORMAL = /* glsl */`
 float perto = 1.0 / (1.0 + length(vMundo - cameraPosition) * 0.05);
-vec3 graoNoMundo = vec3((grao.r - 0.5) * 0.85, 0.0, (grao.g - 0.5) * 0.85) * perto * relevoForte;
+vec3 graoNoMundo = vec3((grao.r - 0.5) * 1.5, 0.0, (grao.g - 0.5) * 1.5) * perto * relevoForte * uNormais * mix(1.0, mix(0.5, 0.07, poca), quantoMolha);
+graoNoMundo.xz += abrirAneis(lugar) * 0.16 * uChuva * quantoMolha * perto * step(length(vMundo - cameraPosition), 45.0) * uNormais;
 normal = normalize(normal + (viewMatrix * vec4(graoNoMundo, 0.0)).xyz);
 `;

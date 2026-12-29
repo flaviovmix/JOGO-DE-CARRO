@@ -14,8 +14,8 @@ const POR_TIPO = {
 };
 
 /** Árvores dos canteiros, do bairro e da mata, iguais toda vez que o pedaço nasce de novo. */
-export function criarPlantio({ avenida, coisas }, regiao, corte, { densidade }) {
-  const plantas = criarPlantas();
+export function criarPlantio({ avenida, coisas }, regiao, corte, sombraLarga, { densidade }) {
+  const plantas = criarPlantas(sombraLarga);
   const doMapa = repartirArvoresDoMapa(coisas.arvores ?? [], corte.regua);
   const semArvore = [
     ...avenida.estacoes.map(({ de, ate }) => ({ de: de * avenida.passo - 12, ate: ate * avenida.passo + 12, tiras: ['meio-3'] })),

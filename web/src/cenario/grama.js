@@ -1,4 +1,5 @@
 import { BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, UniformsLib, Vector2 } from 'three';
+import { LER_LUZ_LARGA } from '../ceu/luz-larga.js';
 import { LER_SOMBRA_LARGA } from '../ceu/material-com-sol.js';
 import { COR_DO_GRAMADO } from './terreno.js';
 
@@ -30,7 +31,12 @@ export function criarGrama({ clima, sombraLarga, grao, chao, alturas = [0.09, 0.
     uniformes.uTempo.value = tempo;
   }
 
-  return { malha, acompanhar };
+  /** Sem a multidão ficam uns tufos soltos. */
+  function aplicar({ multidao }) {
+    malha.geometry.instanceCount = multidao ? fiosDeGrama : Math.ceil(fiosDeGrama * 0.03);
+  }
+
+  return { malha, acompanhar, aplicar };
 }
 
 function criarTufos(quantos) {
@@ -74,6 +80,7 @@ uniform vec3 uCorDoSol;
 uniform vec3 uCeu;
 varying vec3 vCor;
 ${LER_SOMBRA_LARGA}
+${LER_LUZ_LARGA}
 ${corDoGramado}
 
 void main() {
@@ -103,7 +110,7 @@ void main() {
   float contraOSol = pow(max(dot(praCamera, -uSol), 0.0), 4.0);
   vec3 cor = lerCorDoGramado(uRelevo, pe) * (0.8 + 0.7 * semente.z);
   float naPonta = position.y;
-  vCor = cor * mix(0.4, 1.02, naPonta) * (uCeu * 1.15 + uCorDoSol * sol * (0.42 + contraOSol * 1.3 * naPonta) * 0.8);
+  vCor = cor * mix(0.4, 1.02, naPonta) * (uCeu * 1.15 + uCorDoSol * sol * (0.42 + contraOSol * 1.3 * naPonta) * 0.8 + lerLuzDosPostes(mundo, 1.0, 0.0));
   vec4 mvPosition = viewMatrix * vec4(mundo, 1.0);
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>

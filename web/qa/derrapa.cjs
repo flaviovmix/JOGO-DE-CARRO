@@ -7,7 +7,7 @@ const [pasta] = process.argv.slice(2);
 if (!pasta) throw new Error('passe a pasta de saída');
 
 (async () => {
-  const { pagina, erros, isPronto, fechar } = await abrirJogo();
+  const { pagina, erros, isPronto, fechar } = await abrirJogo({ busca: '?lugar=pista' });
   if (isPronto) {
     await pagina.evaluate(() => {
       globalThis.provaDoJogo.renderer.setAnimationLoop(null);
@@ -40,7 +40,7 @@ function manobrar({ s, d, kmh, manobra }) {
       jogo.avancar({ ...parado, ...comandos }, 1 / 60);
       mundo.animar(jogo.estado, null, 1 / 60);
       perseguicao.acompanhar(jogo.estado.carro, mundo.carro.chassi, jogo.estado.tempo, 1 / 60);
-      mundo.acompanharCamera(perseguicao.camera, jogo.estado.tempo);
+      mundo.cenario.acompanhar(jogo.estado, perseguicao.camera, 1 / 60);
     }
   });
   desenhar(0);

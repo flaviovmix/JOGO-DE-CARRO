@@ -1,6 +1,7 @@
 import { CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three';
 import { criarCaixa, criarVareta } from '../carro/formas.js';
 import { juntar } from '../carro/roda.js';
+import { vestirTodosDeSol } from '../ceu/material-com-sol.js';
 import { escreverQueCaiba, pintar } from './placas.js';
 
 const PISO = 0.95; //          m: a altura da porta do ônibus
@@ -9,14 +10,15 @@ const TETO = 3.75;
 const ENTRE_MASTROS = 14;
 
 /** As estações do BRT no canteiro central, com o teto pendurado em cabos, nos lugares e nos nomes do mapa. */
-export function criarEstacoes({ avenida }, corte) {
+export function criarEstacoes({ avenida }, corte, { sombraLarga, clima }) {
   const materiais = {
     concreto: new MeshStandardMaterial({ color: 0x9a958b, roughness: 0.9 }),
     metal: new MeshStandardMaterial({ color: 0xc3c8cb, roughness: 0.42, metalness: 0.55 }),
     escuro: new MeshStandardMaterial({ color: 0x33383c, roughness: 0.55, metalness: 0.3, side: DoubleSide }),
     vidro: new MeshStandardMaterial({ color: 0x1c2b2e, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.55, side: DoubleSide }),
-    luz: new MeshStandardMaterial({ color: 0xffffff, emissive: 0xeaf4ff, emissiveIntensity: 0.25 }),
+    luz: new MeshStandardMaterial({ color: 0xffffff, emissive: 0xeaf4ff, emissiveIntensity: 0.25 + clima.janelas * 5 }),
   };
+  vestirTodosDeSol(materiais, sombraLarga);
 
   function montar({ de, ate, origem }) {
     return avenida.estacoes.filter((estacao) => estacao.de >= de && estacao.de < ate).map((estacao) => erguer(estacao, origem));
@@ -36,7 +38,7 @@ export function criarEstacoes({ avenida }, corte) {
       malha.castShadow = nomeDoMaterial !== 'vidro';
       malha.receiveShadow = true;
       return malha;
-    }), ...porLetreiros(nome, comprimento));
+    }), ...porLetreiros(nome, comprimento, clima.letreiros));
     estacao.userData.isEstacao = true;
     return estacao;
   }
@@ -68,16 +70,14 @@ function montarPecas(comprimento) {
   ];
 }
 
-function porLetreiros(nome, comprimento) {
-  const material = new MeshStandardMaterial({
-    roughness: 0.5, side: DoubleSide,
-    map: pintar(900, 130, (pincel, l, a) => {
+function porLetreiros(nome, comprimento, letreiros) {
+  const desenho = pintar(900, 130, (pincel, l, a) => {
       pincel.fillStyle = '#1257b8';
       pincel.fillRect(0, 0, l, a);
       pincel.fillStyle = '#f4f4f0';
       escreverQueCaiba(pincel, `BRT  ${nome}`, l / 2, a / 2 + 4, l - 60, 86, 'center');
-    }),
   });
+  const material = new MeshStandardMaterial({ map: desenho, roughness: 0.5, side: DoubleSide, emissive: 0xffffff, emissiveMap: desenho, emissiveIntensity: letreiros * 0.7 });
   return [-1, 1].map((ponta) => {
     const letreiro = new Mesh(new PlaneGeometry(4.6, 0.66), material);
     letreiro.position.set(0, PISO + TETO + 0.55, ponta * (comprimento / 2 + 1.55));

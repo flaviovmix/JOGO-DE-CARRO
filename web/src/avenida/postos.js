@@ -1,6 +1,7 @@
 import { MeshStandardMaterial } from 'three';
 import { criarCaixa } from '../carro/formas.js';
 import { juntar } from '../carro/roda.js';
+import { vestirTodosDeSol } from '../ceu/material-com-sol.js';
 import { acharMeio, emMetros, repartirPorPedaco } from './coisas-do-mapa.js';
 import { repetir } from './repetir.js';
 
@@ -9,14 +10,15 @@ const CORES_DA_FAIXA = [0x0f7a3c, 0xd8a400, 0xb5121b, 0x1650a8]; // cor de posto
 const PERTO_DEMAIS = 13; //   m do meio da calçada até o meio do posto: mais perto que isso a cobertura cobriria a rua
 
 /** Os postos de gasolina do mapa: a cobertura com a faixa colorida, as bombas e a loja no fundo. */
-export function criarPostos({ coisas }, corte) {
+export function criarPostos({ coisas }, corte, { sombraLarga, clima }) {
   const porPedaco = repartirPorPedaco(coisas.postos.map(({ pontos }, i) => ({ pontos: emMetros(pontos), numero: i })), corte.regua);
   const materiais = {
     branco: new MeshStandardMaterial({ color: 0xe4e4df, roughness: 0.55 }),
     faixa: new MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }),
     escuro: new MeshStandardMaterial({ color: 0x15191c, roughness: 0.25 }),
-    luz: new MeshStandardMaterial({ color: 0xffffff, emissive: 0xf2f7ff, emissiveIntensity: 0.6 }),
+    luz: new MeshStandardMaterial({ color: 0xffffff, emissive: 0xf2f7ff, emissiveIntensity: 0.6 + clima.janelas * 9 }),
   };
+  vestirTodosDeSol(materiais, sombraLarga);
   // A cor de cada posto tinge a primeira peça da lista.
   const pecas = [
     [criarFaixa(), materiais.faixa], [criarEstrutura(), materiais.branco], [criarBombasEVidros(), materiais.escuro], [criarLuzes(), materiais.luz],

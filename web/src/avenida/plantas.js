@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, MeshLambertMaterial, SRGBColorSpace, Vector3 } from 'three';
 import { mergeGeometries } from '../../vendor/BufferGeometryUtils.js';
 import { juntar } from '../carro/roda.js';
+import { vestirDeSol } from '../ceu/material-com-sol.js';
 
 const FOLHAS_DA_PALMEIRA = 15;
 
@@ -8,12 +9,12 @@ const FOLHAS_DA_PALMEIRA = 15;
  * As plantas da avenida: a árvore de copa larga dos canteiros, a palmeira e a moita. Cada uma tem duas versões:
  * a de perto e uma com um terço dos cartões, pra quem está longe.
  */
-export function criarPlantas() {
-  const folhas = criarMaterialDeFolha(desenharFolhas({ matiz: 68, sobra: 30, cheio: 25, claro: 21 }));
-  const floridas = criarMaterialDeFolha(desenharFolhas({ matiz: 70, sobra: 28, cheio: 24, claro: 20, flor: 'hsl(14 80% 50%)' }));
-  const palma = criarMaterialDeFolha(desenharFolhaDePalmeira());
-  const casca = new MeshLambertMaterial({ color: 0x6d6152 });
-  const estipe = new MeshLambertMaterial({ color: 0x978c7c });
+export function criarPlantas(sombraLarga) {
+  const folhas = criarMaterialDeFolha(desenharFolhas({ matiz: 68, sobra: 30, cheio: 25, claro: 21 }), sombraLarga);
+  const floridas = criarMaterialDeFolha(desenharFolhas({ matiz: 70, sobra: 28, cheio: 24, claro: 20, flor: 'hsl(14 80% 50%)' }), sombraLarga);
+  const palma = criarMaterialDeFolha(desenharFolhaDePalmeira(), sombraLarga);
+  const casca = vestirDeSol(new MeshLambertMaterial({ color: 0x6d6152 }), sombraLarga, { nome: 'tronco', sombra: '1.0' });
+  const estipe = vestirDeSol(new MeshLambertMaterial({ color: 0x978c7c }), sombraLarga, { nome: 'tronco', sombra: '1.0' });
   const troncoDeCopa = juntar([
     new CylinderGeometry(0.17, 0.27, 3.6, 7).translate(0, 1.8, 0),
     ...[0, 1, 2, 3].map((i) => new CylinderGeometry(0.06, 0.13, 3.2, 5).translate(0, 1.6, 0).rotateZ(0.75).rotateY(i * 1.62 + 0.4).translate(0, 3.1, 0)),
@@ -93,18 +94,20 @@ function montarCartao(cantos, normais, claros, uvs) {
 }
 
 /** Folha contra o sol acende: a luz atravessa. */
-function criarMaterialDeFolha(desenho) {
-  const material = new MeshLambertMaterial({ map: desenho, alphaTest: 0.4, vertexColors: true, alphaToCoverage: true });
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>', /* glsl */`#include <lights_fragment_end>
-      #if NUM_DIR_LIGHTS > 0
-      float contraOSol = pow(max(dot(normalize(vViewPosition), -directionalLights[0].direction), 0.0), 3.0);
-      reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * (0.12 + 0.5 * contraOSol) * vColor.r;
-      #endif`);
-  };
-  material.customProgramCacheKey = () => 'folha-da-avenida';
-  return material;
+function criarMaterialDeFolha(desenho, sombraLarga) {
+  return vestirDeSol(new MeshLambertMaterial({ map: desenho, alphaTest: 0.4, vertexColors: true, alphaToCoverage: true }), sombraLarga, {
+    nome: 'folha-da-avenida', sombra: '1.0', // a sombra larga é a dela mesma no chão
+    fragmento: [['#include <opaque_fragment>', LUZ_ATRAVES_DA_FOLHA]],
+  });
 }
+
+const LUZ_ATRAVES_DA_FOLHA = /* glsl */`
+#if NUM_DIR_LIGHTS > 0
+float contraOSol = pow(max(dot(normalize(vViewPosition), -directionalLights[0].direction), 0.0), 3.0);
+outgoingLight += directionalLights[0].color * diffuseColor.rgb * (0.12 + 0.5 * contraOSol) * vColor.r;
+#endif
+#include <opaque_fragment>
+`;
 
 function desenharFolhas({ matiz, sobra, cheio, claro, flor }) {
   return pintarTela(256, 256, (pincel) => {

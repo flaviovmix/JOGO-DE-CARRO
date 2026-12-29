@@ -9,7 +9,7 @@ if (!pasta) throw new Error('passe a pasta de saída');
 const conferir = (nome, isCerto, medida) => console.log(`${isCerto ? 'certo ' : 'FALHOU'} ${nome}: ${medida}`);
 
 (async () => {
-  const { pagina, erros, isPronto, fechar } = await abrirJogo();
+  const { pagina, erros, isPronto, fechar } = await abrirJogo({ busca: '?lugar=pista' });
   if (isPronto) await provar(pagina);
   contarErros(erros);
   await fechar();
@@ -52,7 +52,7 @@ function darVolta(quanto) {
     if (evento?.evento === 'fechou') Object.assign(resumo, evento, { fechou: true });
   }
   const fantasma = jogo.lerFantasma();
-  mundo.acompanharCamera(perseguicao.camera, estado.tempo);
+  mundo.cenario.acompanhar(estado, perseguicao.camera, 1 / 60);
   desenhar(0);
   desenhar(1 / 60);
   return {
@@ -77,7 +77,7 @@ function cortarCaminho() {
 /** Mira numa árvore da alameda e acelera em cima dela. */
 function baterNaArvore() {
   const { jogo, mundo } = globalThis.provaDoJogo;
-  const tronco = mundo.troncos.find(({ longe }) => longe < 20);
+  const tronco = mundo.cenario.troncos.find(({ longe }) => longe < 20);
   jogo.recomecar({ isAssistindo: false });
   const { carro } = jogo.estado;
   Object.assign(carro, { x: tronco.x + 16, z: tronco.z, rumo: -Math.PI / 2, vx: -18, vz: 0 });

@@ -1,13 +1,13 @@
 // Fotografa o carro parado na largada, de vários lados, pra conferir a lataria.
-//   node qa/vitrine.cjs <pasta de saída> [graus:altura:distância,...]   0 é por trás, 90 pela direita, 180 de frente
+//   node qa/vitrine.cjs <pasta de saída> [graus:altura:distância,...] [busca]  0 é por trás, 90 pela direita, 180 de frente
 const path = require('node:path');
 const { abrirJogo, contarErros } = require('./navegador.cjs');
 
-const [pasta, lados = '20:1.3:5,90:1:5.4,155:1.2:5,200:2.6:5.5'] = process.argv.slice(2);
+const [pasta, lados = '20:1.3:5,90:1:5.4,155:1.2:5,200:2.6:5.5', busca = ''] = process.argv.slice(2);
 if (!pasta) throw new Error('passe a pasta de saída');
 
 (async () => {
-  const { pagina, erros, isPronto, fechar } = await abrirJogo();
+  const { pagina, erros, isPronto, fechar } = await abrirJogo({ busca });
   if (isPronto) {
     await pagina.evaluate(() => {
       globalThis.provaDoJogo.renderer.setAnimationLoop(null);

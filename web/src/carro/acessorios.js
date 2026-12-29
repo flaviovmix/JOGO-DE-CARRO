@@ -102,7 +102,7 @@ function criarPlaca() {
   const desenho = new CanvasTexture(tela);
   desenho.colorSpace = SRGBColorSpace;
   desenho.anisotropy = 4;
-  const placa = new Mesh(new PlaneGeometry(0.4, 0.13), new MeshStandardMaterial({ map: desenho, roughness: 0.5 }));
+  const placa = new Mesh(new PlaneGeometry(0.4, 0.13), new MeshStandardMaterial({ map: desenho, roughness: 0.5, emissive: 0xffffff, emissiveMap: desenho, emissiveIntensity: 0.07 })); // a luzinha da placa
   placa.position.set(0, 0.605, 2.026);
   return placa;
 }

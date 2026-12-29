@@ -1,5 +1,6 @@
-import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
+import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SpotLight } from 'three';
 import { criarAcessorios } from './acessorios.js';
+import { criarCarroDeCaixas } from './carro-de-caixas.js';
 import { criarCarroceria } from './carroceria.js';
 import { RODA } from './medidas.js';
 import { criarPinturaDaCarroceria } from './pintura-da-carroceria.js';
@@ -11,7 +12,7 @@ const CORES = { cor: 0xe6e8e4, faixa: 0x0b7a3b, filete: 0xffc400 };
  * O carro montado. `chassi` acompanha o chão (altura e rampa); `corpo` balança em cima das molas.
  * As rodas ficam no chassi: quem inclina na curva é a lataria.
  */
-export function criarCarroDesenhado(sombraLarga) {
+export function criarCarroDesenhado(sombraLarga, { farol = 0 } = {}) {
   const chassi = new Group();
   const corpo = new Group();
   const { material, uniformes } = criarPinturaDaCarroceria(sombraLarga, CORES);
@@ -19,8 +20,12 @@ export function criarCarroDesenhado(sombraLarga) {
   lataria.castShadow = true;
   lataria.receiveShadow = true;
   const { rodas, disco } = criarRodas();
-  corpo.add(lataria, criarAcessorios(material));
-  chassi.add(corpo, criarSombraDeContato(), ...rodas.map(({ suporte }) => suporte));
+  const acessorios = criarAcessorios(material);
+  const contato = criarSombraDeContato();
+  const deCaixas = criarCarroDeCaixas(CORES.cor);
+  corpo.add(lataria, acessorios);
+  chassi.add(corpo, contato, deCaixas, ...rodas.map(({ suporte }) => suporte));
+  if (farol > 0) chassi.add(...criarFacho(farol));
 
   /** `molas` vem do corpo-do-carro.js: quanto cada roda subiu e quanto a lataria inclinou. */
   function animar(carro, molas) {
@@ -38,7 +43,22 @@ export function criarCarroDesenhado(sombraLarga) {
     disco.emissiveIntensity = molas.calorDoFreio * 5;
   }
 
-  return { chassi, corpo, animar };
+  /** Liga e desliga por visibilidade: nada sai da cena. */
+  function aplicar({ malha, sombras }) {
+    [lataria, acessorios, ...rodas.map(({ suporte }) => suporte)].forEach((peca) => { peca.visible = malha; });
+    deCaixas.visible = !malha;
+    contato.visible = sombras;
+  }
+
+  return { chassi, corpo, contato, animar, aplicar };
+}
+
+/** O farol nas coisas em pé (carro, árvore, parede); o facho no chão é conta do material, em ceu/luz-larga.js. */
+function criarFacho(forca) {
+  const facho = new SpotLight(0xfff0d8, forca * 130, 95, 0.5, 0.8, 1.25);
+  facho.position.set(0, 0.72, -1.7);
+  facho.target.position.set(0, -0.2, -20);
+  return [facho, facho.target];
 }
 
 /** Mancha escura e macia embaixo do carro: a sombra que existe até onde o sol não bate. */

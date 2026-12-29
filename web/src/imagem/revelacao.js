@@ -1,13 +1,14 @@
 import { Vector3 } from 'three';
 import { criarPasse } from './passe.js';
 
-/** Último passe: os raios do sol, o brilho, os riscos de vento do turbo e a passagem do HDR pra cor de tela. */
-export function criarRevelacao({ exposicao, tom, corDoSol }) {
+/** Último passe: a gota na lente, os raios do sol, o brilho, os riscos de vento do turbo e a passagem do HDR pra cor de tela. */
+export function criarRevelacao({ exposicao, tom, corDoSol, brilho }) {
   const passe = criarPasse(FRAGMENTO, {
-    uCena: { value: null }, uBrilho: { value: null }, uProfundidade: { value: null },
+    uCena: { value: null }, uBrilho: { value: null }, uNoAr: { value: null }, uTemNoAr: { value: 0 }, uProfundidade: { value: null },
     uSolNaTela: { value: new Vector3() }, uExposicao: { value: exposicao },
     uTomDaSombra: { value: new Vector3(...tom.sombra) }, uTomDaLuz: { value: new Vector3(...tom.luz) }, uCorDosRaios: { value: corDoSol },
     uProporcao: { value: 1 }, uTempo: { value: 0 }, uVento: { value: 0 },
+    uTemBrilho: { value: 1 }, uForcaDoBrilho: { value: brilho }, uTemRaios: { value: 1 }, uTemLente: { value: 0 },
   });
 
   function pintar(renderer, valores, alvo) {
@@ -22,6 +23,8 @@ const FRAGMENTO = /* glsl */`
 varying vec2 vUv;
 uniform sampler2D uCena;
 uniform sampler2D uBrilho;
+uniform sampler2D uNoAr;
+uniform float uTemNoAr;
 uniform sampler2D uProfundidade;
 uniform vec3 uSolNaTela;
 uniform float uExposicao;
@@ -31,6 +34,10 @@ uniform vec3 uCorDosRaios;
 uniform float uProporcao;
 uniform float uTempo;
 uniform float uVento;
+uniform float uTemBrilho;
+uniform float uForcaDoBrilho;
+uniform float uTemRaios;
+uniform float uTemLente;
 
 float sortear(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.103, 0.0973));
@@ -69,6 +76,56 @@ float riscarVento(vec2 uv) {
   return fino * traco * beira * step(0.5, sorteio);
 }
 
+vec3 sortear3(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.103, 0.0973));
+  q += dot(q, q.yxz + 33.33);
+  return fract((q.xxy + q.yzz) * q.zyx);
+}
+
+// Gota parada: nasce, segura e escorre pro lado de fora com o vento da corrida.
+vec3 gotasParadas(vec2 uv, float casas, float ritmo) {
+  vec2 grade = uv * casas;
+  vec2 casa = floor(grade);
+  vec3 sorte = sortear3(casa + casas * 7.0);
+  float vida = uTempo * ritmo * (0.5 + sorte.x) + sorte.y * 9.0;
+  sorte = sortear3(casa + casas * 7.0 + floor(vida) * 3.7);
+  float idade = fract(vida);
+  float raio = (0.1 + 0.2 * sorte.z * sorte.z) * smoothstep(0.0, 0.05, idade) * (1.0 - smoothstep(0.7, 1.0, idade)) * step(0.42, sorte.x);
+  vec2 centro = 0.32 + 0.36 * sorte.yz + normalize(uv + 0.001) * idade * idade * 0.12;
+  vec2 ate = (fract(grade) - centro) / max(raio, 0.0001);
+  float dentro = (1.0 - smoothstep(0.82, 1.0, length(ate))) * step(0.02, raio);
+  return vec3(-ate * raio / casas * 5.2, dentro);
+}
+
+// Gota que escorre: desce torto, em arrancos, e deixa um fio de água pra trás.
+vec3 gotasQueEscorrem(vec2 uv) {
+  vec2 grade = vec2(uv.x * 7.0, uv.y * 1.6);
+  float coluna = floor(grade.x);
+  vec3 sorte = sortear3(vec2(coluna, 41.0));
+  float tempo = uTempo * (0.16 + 0.2 * sorte.x) + sorte.y * 10.0;
+  float linha = floor(grade.y + tempo);
+  sorte = sortear3(vec2(coluna, linha));
+  if (sorte.x < 0.5) return vec3(0.0);
+  float y = fract(grade.y + tempo);
+  float torto = 0.5 + (sorte.y - 0.5) * 0.4 + sin(uv.y * 24.0 + sorte.z * 6.0) * 0.07;
+  vec2 ate = vec2((fract(grade.x) - torto) / 7.0, (y - 0.3) / 1.6);
+  float cabeca = 1.0 - smoothstep(0.015, 0.021, length(ate * vec2(1.0, 0.72)));
+  float fio = (1.0 - smoothstep(0.003, 0.0065, abs(ate.x))) * step(0.3, y) * (1.0 - smoothstep(0.35, 0.95, y));
+  float contas = fio * smoothstep(0.35, 0.6, sin(uv.y * 190.0 + sorte.z * 20.0) * 0.5 + 0.5);
+  return vec3(-ate * vec2(5.0, 4.0) * cabeca + vec2(-ate.x * 4.0, 0.0) * contas, max(cabeca, contas * 0.8));
+}
+
+// O desvio que a água da lente dá na imagem (xy) e quanto de gota tem ali (z).
+vec3 desviarPelaLente(vec2 uv) {
+  if (uTemLente < 0.01) return vec3(0.0);
+  vec2 centrado = vec2((uv.x - 0.5) * uProporcao, uv.y - 0.5);
+  vec3 grandes = gotasParadas(centrado, 6.0, 0.2);
+  vec3 miudas = gotasParadas(centrado + 3.7, 17.0, 0.32);
+  vec3 escorrem = gotasQueEscorrem(centrado + 9.0);
+  vec2 desvio = grandes.xy * grandes.z + miudas.xy * miudas.z + escorrem.xy;
+  return vec3(desvio / vec2(uProporcao, 1.0), max(max(grandes.z, miudas.z), escorrem.z)) * uTemLente;
+}
+
 vec3 passarProFilme(vec3 cor) {
   // Curva ACES na aproximação de Stephen Hill, com as matrizes de entrada e saída.
   cor = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777) * cor;
@@ -85,9 +142,15 @@ void main() {
   vec2 doMeio = vUv - 0.5;
   // No turbo as cores se separam de leve na beira da lente.
   vec2 separa = doMeio * dot(doMeio, doMeio) * 0.016 * uVento;
-  vec3 cor = vec3(texture2D(uCena, vUv - separa).r, texture2D(uCena, vUv).g, texture2D(uCena, vUv + separa).b);
-  cor += texture2D(uBrilho, vUv).rgb * 0.075;
-  cor += uCorDosRaios * medirRaios(vUv) * 0.42;
+  vec3 lente = desviarPelaLente(vUv);
+  vec2 uv = clamp(vUv + lente.xy, 0.001, 0.999);
+  vec3 cor = vec3(texture2D(uCena, uv - separa).r, texture2D(uCena, uv).g, texture2D(uCena, uv + separa).b);
+  cor += texture2D(uNoAr, uv).rgb * uTemNoAr;
+  // Sem o HDR, o que passa do branco é cortado: é por isso que luz forte vira mancha chapada.
+  cor = mix(min(cor, vec3(1.0)), cor, uTemBrilho);
+  cor += texture2D(uBrilho, uv).rgb * uForcaDoBrilho * uTemBrilho;
+  cor += uCorDosRaios * medirRaios(uv) * 0.42 * uTemRaios;
+  cor *= 1.0 + lente.z * 0.12;
   cor += vec3(0.75, 0.86, 1.0) * riscarVento(vUv) * uVento * 0.75;
   cor *= 1.0 - dot(doMeio, doMeio) * (0.62 + 0.3 * uVento);
   vec3 naTela = emSrgb(passarProFilme(cor * uExposicao * 1.55));

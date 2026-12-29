@@ -1,6 +1,7 @@
-import { BoxGeometry, BufferAttribute, Color, CylinderGeometry, Group, InstancedMesh, MeshStandardMaterial, Object3D } from 'three';
+import { BoxGeometry, BufferAttribute, Color, CylinderGeometry, Group, InstancedMesh, MeshBasicMaterial, MeshStandardMaterial, Object3D } from 'three';
 import { criarCaixa, criarCasco } from '../carro/formas.js';
 import { juntar } from '../carro/roda.js';
+import { vestirDeSol } from '../ceu/material-com-sol.js';
 import { criarSorteio } from './repetir.js';
 
 const ALCANCE = 850; //          m pra frente e pra trás do carro: quem sai por uma ponta entra pela outra
@@ -15,9 +16,11 @@ const LANTERNA = [0.75, 0.03, 0.03];
 const CORREDORES = [{ tira: 'brt-sentido-barra', sentido: 1 }, { tira: 'brt-sentido-recreio', sentido: -1 }];
 
 /** Carros nas pistas vizinhas e ônibus do BRT no corredor. Não entram na pista do jogo e não batem em ninguém. */
-export function criarTransito(corte, { carrosNoTransito }) {
+export function criarTransito(corte, { sombraLarga, clima }, { carrosNoTransito }) {
   const grupo = new Group();
-  const pecas = montarPecas();
+  const pecas = montarPecas(sombraLarga, clima);
+  const detalhada = pecas.carro[0][0];
+  const deCaixas = criarLatariaDeCaixas();
   const sorteio = criarSorteio(77);
   const carros = Array.from({ length: carrosNoTransito }, (_, i) => nascer(FILEIRAS[i % FILEIRAS.length], sorteio));
   const onibus = Array.from({ length: 6 }, (_, i) => ({ ...CORREDORES[i % 2], s: sorteio() * ALCANCE * 2, faixa: 0, faixas: 1, rapidez: 14 + sorteio() * 3 }));
@@ -41,7 +44,8 @@ export function criarTransito(corte, { carrosNoTransito }) {
   }
 
   /** Onde a pista vizinha não existe (ponte, túnel), o carro some debaixo do chão até ela voltar. */
-  function pousar({ s, tira, sentido, faixa, faixas }) {
+  function pousar(veiculo) {
+    const { s, tira, sentido, faixa, faixas } = veiculo;
     const medidas = corte.medirTira(tira, s);
     const largura = medidas.direita - medidas.esquerda;
     const cabem = Math.max(1, Math.floor(largura / 3.1));
@@ -51,9 +55,21 @@ export function criarTransito(corte, { carrosNoTransito }) {
     boneco.position.set(x, existe ? y + (medidas.altoNaEsquerda + medidas.altoNaDireita) / 2 : -200, z);
     boneco.rotation.y = -rumo + (sentido < 0 ? Math.PI : 0);
     boneco.updateMatrix();
+    veiculo.onde = existe ? { chave: veiculo, x, y: boneco.position.y, z, rumo: rumo + (sentido < 0 ? Math.PI : 0), velocidade: veiculo.rapidez } : null;
   }
 
-  return { grupo, animar, carro: pecas.carro };
+  /** Os mais perto do jogador, pro borrifo da rua molhada: a tabela já está na posição deste quadro. */
+  function listarPertos(sDoJogador, alcance) {
+    return linhas.filter(({ s, onde }) => onde && Math.abs(s - sDoJogador) < alcance).map(({ onde }) => onde);
+  }
+
+  function aplicar({ malha, multidao }) {
+    malhas.carro[0].geometry = malha ? detalhada : deCaixas;
+    malhas.carro.slice(1, 2).concat(malhas.carro.slice(3)).forEach((peca) => { peca.visible = malha; });
+    malhas.carro.forEach((peca) => { peca.count = multidao ? carros.length : Math.ceil(carros.length * 0.1); });
+  }
+
+  return { grupo, animar, aplicar, listarPertos, carro: pecas.carro };
 }
 
 function nascer({ tira, sentido, faixas, velocidade }, sorteio) {
@@ -67,26 +83,32 @@ function criarCopias([geometria, material], quantos) {
   return copias;
 }
 
-/** Carro comum e ônibus articulado, de poucas faces: são vistos de longe e andando. */
-function montarPecas() {
-  const pneu = new MeshStandardMaterial({ color: 0x0c0d0e, roughness: 0.9 });
-  const vidro = new MeshStandardMaterial({ color: 0x0d1417, roughness: 0.1, metalness: 0.2 });
-  const luzes = new MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: 0x552211, emissiveIntensity: 0.4 });
+/** Carro comum e ônibus articulado, de poucas faces: são vistos de longe e andando. De noite, farol e lanterna acesos. */
+function montarPecas(sombraLarga, clima) {
+  const vestir = (material) => vestirDeSol(material, sombraLarga, { nome: 'comum' });
+  const pneu = vestir(new MeshStandardMaterial({ color: 0x0c0d0e, roughness: 0.9 }));
+  const vidro = vestir(new MeshStandardMaterial({ color: 0x0d1417, roughness: 0.1, metalness: 0.2 }));
+  const luzes = new MeshBasicMaterial({ vertexColors: true, color: new Color().setScalar(clima.farol > 0 ? 7 : 0.75) });
   return {
     carro: [
-      [criarLatariaComum(), new MeshStandardMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0.15 })],
+      [criarLatariaComum(), vestir(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0.15 }))],
       [criarVidrosComuns(), vidro],
       [juntar([-0.76, 0.76].flatMap((x) => [-1.28, 1.27].map((z) => new CylinderGeometry(0.335, 0.335, 0.24, 18).rotateZ(Math.PI / 2).translate(x, 0.335, z)))), pneu],
       [criarLuzesComuns(), luzes],
     ],
     onibus: [
-      [juntar([criarCaixa(2.5, 2.35, 9.2, [0, 1.75, -4.9]), criarCaixa(2.5, 2.35, 6.8, [0, 1.75, 4.6])]), new MeshStandardMaterial({ color: 0xe3a008, roughness: 0.4 })],
+      [juntar([criarCaixa(2.5, 2.35, 9.2, [0, 1.75, -4.9]), criarCaixa(2.5, 2.35, 6.8, [0, 1.75, 4.6])]), vestir(new MeshStandardMaterial({ color: 0xe3a008, roughness: 0.4 }))],
       [juntar([criarCaixa(2.52, 0.95, 9.0, [0, 2.2, -4.9]), criarCaixa(2.52, 0.95, 6.4, [0, 2.2, 4.6]), criarCaixa(2.3, 1.35, 0.08, [0, 2.0, -9.5]), criarCaixa(2.1, 1.0, 0.08, [0, 2.15, 8.0])]), vidro],
-      [juntar([criarCaixa(2.4, 2.3, 1.7, [0, 1.75, 0.45]), criarCaixa(2.52, 0.5, 9.1, [0, 0.62, -4.9]), criarCaixa(2.52, 0.5, 6.7, [0, 0.62, 4.6]), criarCaixa(1.9, 0.25, 12, [0, 3.03, -1]), criarCaixa(2.4, 0.42, 0.1, [0, 0.72, -9.5]), criarCaixa(2.4, 0.5, 0.1, [0, 0.75, 8.0])]), new MeshStandardMaterial({ color: 0x7c8287, roughness: 0.7 })],
+      [juntar([criarCaixa(2.4, 2.3, 1.7, [0, 1.75, 0.45]), criarCaixa(2.52, 0.5, 9.1, [0, 0.62, -4.9]), criarCaixa(2.52, 0.5, 6.7, [0, 0.62, 4.6]), criarCaixa(1.9, 0.25, 12, [0, 3.03, -1]), criarCaixa(2.4, 0.42, 0.1, [0, 0.72, -9.5]), criarCaixa(2.4, 0.5, 0.1, [0, 0.75, 8.0])]), vestir(new MeshStandardMaterial({ color: 0x7c8287, roughness: 0.7 }))],
       [juntar([-1.1, 1.1].flatMap((x) => [-7.4, -1.4, 5.8].map((z) => new CylinderGeometry(0.5, 0.5, 0.28, 16).rotateZ(Math.PI / 2).translate(x, 0.5, z)))), pneu],
       [criarLuzesDoOnibus(), luzes],
     ],
   };
+}
+
+/** O carro do trânsito sem a malha detalhada. */
+function criarLatariaDeCaixas() {
+  return juntar([criarCaixa(1.7, 0.6, 4.05, [0, 0.62, 0]), criarCaixa(1.35, 0.46, 2.2, [0, 1.14, 0.35])]);
 }
 
 function criarLatariaComum() {

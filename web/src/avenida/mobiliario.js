@@ -1,6 +1,7 @@
 import { BoxGeometry, CylinderGeometry, Mesh, MeshStandardMaterial } from 'three';
 import { criarCaixa } from '../carro/formas.js';
 import { juntar } from '../carro/roda.js';
+import { vestirTodosDeSol } from '../ceu/material-com-sol.js';
 import { criarMontagem } from './montagem.js';
 import { criarPlacas } from './placas.js';
 import { criarSorteio, repetir } from './repetir.js';
@@ -12,23 +13,24 @@ const FIADA = [[-0.85, 8.9], [-0.25, 8.95], [0.75, 8.9], [0.1, 7.1], [0.16, 6.75
 const TREM_DE_FIO = [[12500, 15600], [16900, 19400], [21900, 23300]]; //                  m do percurso com rede de luz do lado direito
 
 /** Postes de luz, rede elétrica, semáforos, placas e pontos de ônibus de cada pedaço. */
-export function criarMobiliario({ avenida, coisas }, corte) {
+export function criarMobiliario({ avenida, coisas }, corte, { sombraLarga, clima }) {
   const materiais = {
     poste: new MeshStandardMaterial({ color: 0x8c949b, roughness: 0.55, metalness: 0.35 }),
     concreto: new MeshStandardMaterial({ color: 0x8b8375, roughness: 0.95 }),
     fio: new MeshStandardMaterial({ color: 0x0c0c0d, roughness: 0.8 }),
     preto: new MeshStandardMaterial({ color: 0x101112, roughness: 0.6 }),
-    lampada: new MeshStandardMaterial({ color: 0xdfe3e6, roughness: 0.3, emissive: 0xffe2b0, emissiveIntensity: 0 }),
+    lampada: new MeshStandardMaterial({ color: 0xdfe3e6, roughness: 0.3, emissive: 0xffd9a0, emissiveIntensity: clima.lampadas * 26 }),
     sinal: new MeshStandardMaterial({ color: 0x06240f, emissive: 0x18ff62, emissiveIntensity: 1.6 }),
     abrigo: new MeshStandardMaterial({ color: 0x3a4046, roughness: 0.4, metalness: 0.5 }),
   };
+  vestirTodosDeSol(materiais, sombraLarga);
   const pecas = {
     poste: [[criarPosteDeLuz(), materiais.poste], [criarLampadas(), materiais.lampada]],
     posteDeFio: [[criarPosteDeFio(), materiais.concreto]],
     semaforo: [[criarSemaforo(), materiais.preto], [criarLuzDoSemaforo(), materiais.sinal]],
     abrigo: [[criarAbrigo(), materiais.abrigo]],
   };
-  const placas = criarPlacas(avenida, corte, materiais.poste);
+  const placas = criarPlacas(avenida, corte, materiais.poste, clima);
   const pontosDeOnibus = coisas.pontosDeOnibus.map(({ pontos: [x, z] }) => corte.regua.localizar(x / 10, z / 10));
 
   function lerTira(nome) {
@@ -63,7 +65,7 @@ export function criarMobiliario({ avenida, coisas }, corte) {
     for (let s = Math.ceil(comeco / ENTRE_POSTES) * ENTRE_POSTES; s < fim; s += ENTRE_POSTES) {
       canteiros.forEach((tira) => {
         const { esquerda, direita, isCortada } = corte.medirTira(tira, s);
-        if (direita - esquerda > 0.9 && !isCortada) lugares.push(pousar(s, Math.max((esquerda + direita) / 2, esquerda + 0.6), origem));
+        if (direita - esquerda > 0.9 && !isCortada) lugares.push({ s, ...pousar(s, Math.max((esquerda + direita) / 2, esquerda + 0.6), origem) });
       });
     }
     return lugares;
@@ -100,7 +102,15 @@ export function criarMobiliario({ avenida, coisas }, corte) {
     });
   }
 
-  return { montar, materiais };
+  const NO_MUNDO = { x: 0, y: 0, z: 0 };
+
+  /** Onde ficam os postes de um trecho, no mundo: é daí que sai a luz do chão e a do ar. */
+  function listarPostes(comeco, fim) {
+    const [de, ate] = [Math.max(0, comeco), Math.min(corte.regua.comprimento, fim)];
+    return porPostes(de, ate, NO_MUNDO).filter(({ x, z, s }) => Number.isFinite(x + z) && !corte.tunel[Math.floor(s / avenida.passo)]);
+  }
+
+  return { montar, listarPostes, materiais };
 }
 
 /** Poste de 13 metros com dois braços: um pra cada pista. */
