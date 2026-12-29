@@ -2,6 +2,7 @@ import { BoxGeometry, CylinderGeometry, Mesh, MeshStandardMaterial } from 'three
 import { criarCaixa } from '../carro/formas.js';
 import { juntar } from '../carro/roda.js';
 import { vestirTodosDeSol } from '../ceu/material-com-sol.js';
+import { acharPontosDeOnibus } from './coisas-do-mapa.js';
 import { criarMontagem } from './montagem.js';
 import { criarPlacas } from './placas.js';
 import { criarSorteio, repetir } from './repetir.js';
@@ -13,7 +14,7 @@ const FIADA = [[-0.85, 8.9], [-0.25, 8.95], [0.75, 8.9], [0.1, 7.1], [0.16, 6.75
 const TREM_DE_FIO = [[12500, 15600], [16900, 19400], [21900, 23300]]; //                  m do percurso com rede de luz do lado direito
 
 /** Postes de luz, rede elétrica, semáforos, placas e pontos de ônibus de cada pedaço. */
-export function criarMobiliario({ avenida, coisas }, corte, { sombraLarga, clima }) {
+export function criarMobiliario({ avenida, coisas }, corte, { sombraLarga, clima }, temAgulha) {
   const materiais = {
     poste: new MeshStandardMaterial({ color: 0x8c949b, roughness: 0.55, metalness: 0.35 }),
     concreto: new MeshStandardMaterial({ color: 0x8b8375, roughness: 0.95 }),
@@ -31,7 +32,7 @@ export function criarMobiliario({ avenida, coisas }, corte, { sombraLarga, clima
     abrigo: [[criarAbrigo(), materiais.abrigo]],
   };
   const placas = criarPlacas(avenida, corte, materiais.poste, clima);
-  const pontosDeOnibus = coisas.pontosDeOnibus.map(({ pontos: [x, z] }) => corte.regua.localizar(x / 10, z / 10));
+  const pontosDeOnibus = acharPontosDeOnibus({ coisas }, corte);
 
   function lerTira(nome) {
     return corte.tiras.find((tira) => tira.nome === nome);
@@ -67,10 +68,21 @@ export function criarMobiliario({ avenida, coisas }, corte, { sombraLarga, clima
       const calcada = corte.medirTira(lerTira('calcada-direita'), s);
       const naCalcada = !noCanteiro.length && calcada.direita - calcada.esquerda > 1.5 ? [{ ...calcada, direita: calcada.esquerda + 1.2 }] : [];
       [...noCanteiro, ...naCalcada].forEach(({ esquerda, direita }) => {
-        lugares.push({ s, ...pousar(s, Math.max((esquerda + direita) / 2, esquerda + 0.6), origem) });
+        const d = Math.max((esquerda + direita) / 2, esquerda + 0.6);
+        if (!temAgulha(s, d)) lugares.push({ s, ...pousar(s, d, origem) });
       });
+      if (corte.medirTrecho(s) === 1) lugares.push(...porPostesDaLateral(s + ENTRE_POSTES / 2, origem));
     }
     return lugares;
+  }
+
+  /** No trecho do BarraShopping a lateral tem os postes dela, na beira de dentro de cada calçada. */
+  function porPostesDaLateral(s, origem) {
+    return [['calcada-esquerda', 'lateral-sentido-recreio', -1], ['calcada-direita', 'lateral-sentido-barra', 1]].flatMap(([calcada, lateral, lado]) => {
+      const [passeio, pista] = [calcada, lateral].map((nome) => corte.medirTira(lerTira(nome), s));
+      if (pista.direita - pista.esquerda < 5 || passeio.isCortada) return [];
+      return [{ s, ...pousar(s, lado < 0 ? passeio.direita - 0.7 : passeio.esquerda + 0.7, origem) }];
+    });
   }
 
   function montarRedeEletrica(comeco, fim, origem) {
@@ -98,10 +110,7 @@ export function criarMobiliario({ avenida, coisas }, corte, { sombraLarga, clima
   }
 
   function porAbrigos(comeco, fim, origem) {
-    return pontosDeOnibus.filter(({ s }) => s >= comeco && s < fim).map(({ s, d }) => {
-      const beiras = corte.medirBeiras(s);
-      return pousar(s, d < 0 ? beiras.esquerda + 1.4 : beiras.direita - 1.4, origem, d < 0 ? Math.PI : 0);
-    });
+    return pontosDeOnibus.filter(({ s }) => s >= comeco && s < fim).map(({ s, d, lado }) => pousar(s, d, origem, lado < 0 ? Math.PI : 0));
   }
 
   const NO_MUNDO = { x: 0, y: 0, z: 0 };

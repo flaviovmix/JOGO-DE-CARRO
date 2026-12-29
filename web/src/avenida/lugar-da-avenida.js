@@ -9,6 +9,7 @@ import { criarRegiao } from './regiao.js';
 /** De onde dá pra sair. A primeira é a que o menu mostra escolhida. */
 const LARGADAS = [
   { id: 'barrashopping', nome: 'BarraShopping', km: 15.92 },
+  { id: 'info-barra', nome: 'Info Barra', km: 15.2 },
   { id: 'grota-funda', nome: 'Grota Funda', km: null }, //      dentro do túnel: a avenida inteira
   { id: 'recreio', nome: 'Recreio Shopping', km: 3.1 },
   { id: 'americas', nome: 'Américas Shopping', km: 6.2 },

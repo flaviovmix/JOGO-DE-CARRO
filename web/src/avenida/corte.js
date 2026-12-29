@@ -1,17 +1,21 @@
 import { criarRegua } from '../pista/tracado.js';
 import { subirSuave } from '../pista/relevo.js';
+import { criarMapaDoChao } from './trecho/mapa-do-chao.js';
 
 const NA_FAIXA_DO_MEIO = 0.05; //        m: tira mais estreita que isso não existe ali
 const CHAO_ABAIXO_DA_RUA = 0.06;
 const RELEVO_COMECA = 65; //             m depois da calçada: até ali o chão é rente à rua (as ruas do bairro)
 const RELEVO_INTEIRO = 160;
+const EMENDA_DO_TRECHO = 180; //         m antes e depois do trecho detalhado em que o chão plano vira relevo
+const BEIRA_DO_TRECHO = 100; //          m, pro lado
 const MORRO_CHEGA_EM = 130; //           m antes da boca do túnel em que a encosta vai fechando até a rua
 
 /**
  * O corte atravessado da avenida: em cada ponto do percurso, as treze tiras de uma calçada à outra
  * (calçada, lateral, canteiro, pista central, BRT...), com as bordas em metros de lado e a altura.
  */
-export function criarCorte({ avenida, lerTabela }, regiao) {
+export function criarCorte(dados, regiao) {
+  const { avenida, trecho, lerTabela } = dados;
   const [xs, zs, ys, chao, curvatura, ponte] = ['x', 'z', 'y', 'chao', 'curvatura', 'ponte'].map(lerTabela);
   const tiras = avenida.tiras.map((tira, i) => ({
     ...tira, numero: i,
@@ -91,10 +95,22 @@ export function criarCorte({ avenida, lerTabela }, regiao) {
     const depoisDaCalcada = d < 0 ? beiras.esquerda - d : d - beiras.direita;
     const morro = medirChegadaDoMorro(s);
     const [comeca, acaba] = [RELEVO_COMECA + (3 - RELEVO_COMECA) * morro, RELEVO_INTEIRO + (34 - RELEVO_INTEIRO) * morro];
-    const quantoDeRelevo = Math.max(subirSuave(comeca, acaba, depoisDaCalcada), Math.min(1, lerNoPonto(ponte, s)));
+    const deSempre = Math.max(subirSuave(comeca, acaba, depoisDaCalcada), Math.min(1, lerNoPonto(ponte, s)));
+    const noTrecho = medirTrecho(s);
+    const quantoDeRelevo = noTrecho > 0 ? deSempre + (subirSuave(trecho.ladoAte, trecho.ladoAte + BEIRA_DO_TRECHO, Math.abs(d)) - deSempre) * noTrecho : deSempre;
     const rua = lerNoPonto(chao, s) - CHAO_ABAIXO_DA_RUA;
     return quantoDeRelevo > 0 ? rua + (regiao.lerAltura(x, z) - rua) * quantoDeRelevo : rua;
   }
 
-  return { regua, tiras, tunel, medirTira, acharTira, medirBeiras, lerAlturaDeFora, lerPonte: (s) => lerNoPonto(ponte, s), lerChao: (s) => lerNoPonto(chao, s) };
+  /** 1 no trecho do BarraShopping, onde o mapa inteiro está desenhado e o chão é um plano só; 0 longe dele. */
+  function medirTrecho(s) {
+    return Math.min(subirSuave(trecho.de - EMENDA_DO_TRECHO, trecho.de - 20, s), 1 - subirSuave(trecho.ate + 20, trecho.ate + EMENDA_DO_TRECHO, s));
+  }
+
+  /** O vão de viaduto em que cai este metro, com rua passando embaixo; undefined fora deles. */
+  function acharVao(s) {
+    return trecho.vaos.find(([de, ate]) => s >= de && s < ate);
+  }
+
+  return { regua, tiras, tunel, medirTrecho, acharVao, mapaDoChao: criarMapaDoChao(dados, medirTrecho), medirTira, acharTira, medirBeiras, lerAlturaDeFora, lerPonte: (s) => lerNoPonto(ponte, s), lerChao: (s) => lerNoPonto(chao, s) };
 }

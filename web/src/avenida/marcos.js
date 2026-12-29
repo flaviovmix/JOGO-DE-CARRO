@@ -20,8 +20,9 @@ export function criarMarcos({ avenida }, corte, metal, { letreiros }) {
     return { ...marco, paredes: melhores, s: marco.km * 1000 };
   }
 
+  /** No trecho detalhado quem escreve o nome dos lugares são as construções dele. */
   function montar({ de, ate, origem }) {
-    return marcos.filter(({ s }) => s >= de * avenida.passo && s < ate * avenida.passo).flatMap((marco) => [
+    return marcos.filter(({ s }) => s >= de * avenida.passo && s < ate * avenida.passo && corte.medirTrecho(s) === 0).flatMap((marco) => [
       ...marco.paredes.map((parede) => porNaParede(marco, parede, origem)),
       fincarTotem(marco, origem),
     ]);

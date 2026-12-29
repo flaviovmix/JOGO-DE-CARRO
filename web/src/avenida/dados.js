@@ -5,8 +5,8 @@ const PONTOS_DE_BORDA = 40000; //   nenhuma tabela do percurso passa disso: mais
 /** Tudo o que pecas/avenida/exporta_pra_web.py gravou, já em metros e nos eixos do three.js. */
 export async function carregarDadosDaAvenida(aoAvancar) {
   const pedidos = {
-    avenida: buscarJson('avenida.json'), predios: buscarJson('predios.json'), ruas: buscarJson('ruas.json'), coisas: buscarJson('coisas.json'),
-    percurso: buscarBytes('percurso.bin'), relevo: buscarBytes('relevo.bin'), cobertura: buscarImagem('cobertura.png'),
+    avenida: buscarJson('avenida.json'), predios: buscarJson('predios.json'), ruas: buscarJson('ruas.json'), coisas: buscarJson('coisas.json'), trecho: buscarJson('trecho.json'),
+    percurso: buscarBytes('percurso.bin'), relevo: buscarBytes('relevo.bin'), cobertura: buscarImagem('cobertura.png'), chaoDoTrecho: buscarImagem('trecho.png'),
   };
   let prontos = 0;
   const nomes = Object.keys(pedidos);

@@ -1,11 +1,13 @@
+/** O que a roda sente em cada tipo de chão do trecho detalhado; o que não está aqui é grama. */
+const SENTE = { asfalto: 'asfalto', calcada: 'calcada' };
 const PISTA_LARGA = 1.5; //   m: canteiro mais estreito que isso é separador de concreto
 
 /** O que a roda sente na avenida, no mesmo formato do chão da pista de teste. */
-export function criarChaoDaAvenida({ regua, acharTira, lerAlturaDeFora }) {
+export function criarChaoDaAvenida({ regua, acharTira, lerAlturaDeFora, mapaDoChao }) {
   function sentir(x, z, dica = null) {
     const lugar = regua.localizar(x, z, dica);
     const naTira = acharTira(lugar.s, lugar.d);
-    if (!naTira) return { altura: lerAlturaDeFora(x, z, lugar.s, lugar.d), tipo: 'grama', lugar };
+    if (!naTira) return { altura: lerAlturaDeFora(x, z, lugar.s, lugar.d), tipo: SENTE[mapaDoChao.ler(x, z, lugar.s)] ?? 'grama', lugar };
     return { altura: lugar.y + naTira.altura, tipo: descobrirTipo(naTira), lugar };
   }
 

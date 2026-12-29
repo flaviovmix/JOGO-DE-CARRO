@@ -1,6 +1,7 @@
 import { BoxGeometry, BufferAttribute, ConeGeometry, CylinderGeometry, InstancedBufferAttribute, InstancedMesh, MeshDepthMaterial, MeshLambertMaterial, Object3D, RGBADepthPacking, SphereGeometry } from 'three';
 import { mergeGeometries } from '../../vendor/BufferGeometryUtils.js';
 import { vestirDeSol } from '../ceu/material-com-sol.js';
+import { acharPontosDeOnibus } from './coisas-do-mapa.js';
 import { criarSorteio } from './repetir.js';
 
 const PARTE = { camisa: 0, calca: 1, pele: 2, cabelo: 3, guardaChuva: 4 };
@@ -19,7 +20,7 @@ export function criarPedestres({ avenida, coisas }, corte, sombraLarga, { densid
   const geometria = criarPessoa();
   const material = criarMaterial(sombraLarga);
   const sombra = criarMaterialDaSombra(sombraLarga);
-  const pontos = coisas.pontosDeOnibus.map(({ pontos: [x, z] }) => corte.regua.localizar(x / 10, z / 10));
+  const pontos = acharPontosDeOnibus({ coisas }, corte);
 
   function montar({ de, ate, origem, numero }) {
     const sorteio = criarSorteio(numero + 3001);
@@ -61,11 +62,9 @@ export function criarPedestres({ avenida, coisas }, corte, sombraLarga, { densid
   }
 
   function nosPontos(comeco, fim, sorteio) {
-    return pontos.filter(({ s }) => s >= comeco && s < fim).flatMap(({ s, d }) => {
-      const beiras = corte.medirBeiras(s);
-      const beira = d < 0 ? beiras.esquerda + 2.4 : beiras.direita - 2.4;
-      return Array.from({ length: Math.ceil(NO_PONTO * densidade) }, () => ({ s: s + (sorteio() - 0.5) * 5, d: beira + (sorteio() - 0.5) * 0.8, anda: false }));
-    });
+    return pontos.filter(({ s }) => s >= comeco && s < fim).flatMap(({ s, d, lado }) => (
+      Array.from({ length: Math.ceil(NO_PONTO * densidade) }, () => ({ s: s + (sorteio() - 0.5) * 5, d: d - lado + (sorteio() - 0.5) * 0.8, anda: false }))
+    ));
   }
 
   function nasEstacoes(de, ate, sorteio) {

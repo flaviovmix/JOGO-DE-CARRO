@@ -1,0 +1,75 @@
+import { CylinderGeometry, Mesh, MeshStandardMaterial } from 'three';
+import { juntar } from '../../carro/roda.js';
+import { criarCaixa } from '../../carro/formas.js';
+import { vestirTodosDeSol } from '../../ceu/material-com-sol.js';
+import { repetir } from '../repetir.js';
+import { criarAgulhas } from './agulhas.js';
+import { criarCarrosParados } from './carros-parados.js';
+import { criarChaoDoTrecho } from './chao-do-trecho.js';
+import { criarConstrucoes } from './construcoes.js';
+import { criarGradesECancelas } from './grades-e-cancelas.js';
+import { criarOnibusParados } from './marcos/alvorada.js';
+import { criarMaterialDaObra } from './material-da-obra.js';
+import { criarTransitoDoTrecho } from './transito-do-trecho.js';
+import { listarParedesDoTrecho } from './paredes-do-trecho.js';
+
+const ABAIXO_DA_RUA = 0.06; // o mesmo do corte.js
+
+/**
+ * O trecho do BarraShopping com o detalhe todo, do Info Barra (km 15,3) à estação Riviera (km 19,3). Quem sabe onde cada
+ * coisa fica é o trecho.json; aqui se junta quem monta cada parte. Fora do trecho nada disto aparece.
+ */
+export function criarTrecho(dados, corte, { grao, sombraLarga, clima, perfil, rua, pecasDoCarro }) {
+  const { trecho } = dados;
+  const nivel = corte.lerChao((trecho.de + trecho.ate) / 2) - ABAIXO_DA_RUA;
+  const material = criarMaterialDaObra(grao, sombraLarga, nivel, clima.janelas);
+  const chao = criarChaoDoTrecho(dados, nivel, grao, sombraLarga);
+  const agulhas = criarAgulhas(dados, corte, rua.material);
+  const construcoes = criarConstrucoes(dados, corte, nivel, material, sombraLarga, clima);
+  const grades = criarGradesECancelas(dados, nivel, material);
+  const carros = criarCarrosParados(dados, nivel, pecasDoCarro, perfil);
+  const transito = criarTransitoDoTrecho(dados, nivel, pecasDoCarro, perfil);
+  const montarOnibus = criarOnibusParados(nivel, material, corte);
+  const poste = criarPosteDePatio(sombraLarga, clima);
+
+  const todosOsPostes = Object.values(trecho.pedacos).flatMap(({ postes = [] }) => postes.map(([x, z]) => ({ x: x / 10, z: z / 10 })));
+
+  const temNoPedaco = ({ numero }) => trecho.pedacos[numero] !== undefined;
+  const soAqui = (montar) => (pedaco) => (temNoPedaco(pedaco) ? montar(pedaco) : []);
+
+  function montarPostes({ numero, origem }) {
+    const lugares = (trecho.pedacos[numero].postes ?? []).map(([x, z], i) => ({ x: x / 10 - origem.x, y: nivel - origem.y, z: z / 10 - origem.z, giro: i }));
+    return repetir(poste, lugares, { fazSombra: true });
+  }
+
+  /** Os postes de pátio perto de um lugar, os mais próximos primeiro. Cada um vai duas vezes: tem quatro refletores, o da rua tem dois. */
+  function listarPostes({ x, z }, alcance) {
+    return todosOsPostes.map((lugar) => ({ ...lugar, longe: Math.hypot(lugar.x - x, lugar.z - z) })).filter(({ longe }) => longe < alcance).sort((a, b) => a.longe - b.longe).flatMap((poste) => [poste, poste]);
+  }
+
+  /** Uma amostra de cada material, pra placa montar os programas no carregamento e não no meio da avenida. */
+  function mostrarMateriais() {
+    const cisco = criarCaixa(0.01, 0.01, 0.01, [0, -400, 0]);
+    return [...[material, chao.material, construcoes.material].map((um) => new Mesh(cisco, um)), ...repetir([[cisco, material]], [{ x: 0, y: 0, z: 0 }])];
+  }
+
+  return {
+    nivel, chao: soAqui(chao.montar), agulhas: soAqui(agulhas.montar),
+    oficinas: [construcoes.montar, grades.montar, carros.montar, montarOnibus, montarPostes].map(soAqui),
+    acompanhar: carros.acompanhar, animar: transito.animar, transito: transito.grupo, mostrarMateriais, listarPostes, paredes: listarParedesDoTrecho(dados, corte), temAgulha: agulhas.temAgulha,
+  };
+}
+
+/** Poste alto de pátio, com quatro refletores. */
+function criarPosteDePatio(sombraLarga, clima) {
+  const materiais = {
+    metal: new MeshStandardMaterial({ color: 0x9aa1a5, roughness: 0.5, metalness: 0.4 }),
+    luz: new MeshStandardMaterial({ color: 0xe8ecee, emissive: 0xf4f7ff, emissiveIntensity: clima.lampadas * 22 }),
+  };
+  vestirTodosDeSol(materiais, sombraLarga);
+  const bracos = [0, 1, 2, 3].map((i) => (i * Math.PI) / 2);
+  return [
+    [juntar([new CylinderGeometry(0.1, 0.2, 15, 10).translate(0, 7.5, 0), ...bracos.map((giro) => criarCaixa(0.5, 0.18, 1.3, [0, 0, 0.9]).rotateY(giro).translate(0, 15, 0))]), materiais.metal],
+    [juntar(bracos.map((giro) => criarCaixa(0.4, 0.04, 0.7, [0, -0.11, 1.1]).rotateY(giro).translate(0, 15, 0))), materiais.luz],
+  ];
+}

@@ -2,7 +2,7 @@ import { AdditiveBlending, Color, InstancedBufferAttribute, InstancedBufferGeome
 
 const NITIDEZ = 1024;
 const RAIO = 21; //            m que a luz de um poste alcança no chão
-const POSTES_NO_MAPA = 160;
+const POSTES_NO_MAPA = 320;
 
 /**
  * A luz dos postes vista de cima: cada poste carimba uma roda clara numa imagem, na mesma caixa da sombra larga, e a

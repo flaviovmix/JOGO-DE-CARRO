@@ -8,7 +8,7 @@ const PLANTA_CHEIA_ATE = 330; //          m: mais longe que isso a árvore usa a
 
 /**
  * A avenida nasce por pedaços na frente do carro e some atrás. `oficinas` é a lista de quem monta cada parte de
- * um pedaço: cada uma recebe { de, ate, origem, s } e devolve malhas (ou nada). Uma oficina por vez, sem passar do
+ * um pedaço: cada uma recebe { de, ate, origem, s } e devolve malhas (ou nada, ou um gerador). Uma por vez, sem passar do
  * orçamento de tempo do quadro. Planta mais longe que `plantaRefleteAte` não entra no reflexo da rua.
  */
 export function criarPedacos(cena, regua, oficinas, { naFrente, atras }, plantaRefleteAte) {
@@ -53,11 +53,20 @@ export function criarPedacos(cena, regua, oficinas, { naFrente, atras }, plantaR
 
   function montarUmPasso() {
     const pedaco = fila[0];
-    const passo = pedaco.passos.shift();
-    const malhas = [passo()].flat().filter(Boolean);
+    const malhas = [fazerEtapa(pedaco)].flat().filter(Boolean);
     if (malhas.length) pedaco.grupo.add(...malhas);
     malhas.forEach(contarCopias);
     if (!pedaco.passos.length) fila.shift();
+  }
+
+  /** A oficina devolve as malhas, ou um gerador que entrega um pouco de cada vez: ele volta pra fila até acabar. */
+  function fazerEtapa(pedaco) {
+    const passo = pedaco.passos.shift();
+    const saiu = passo();
+    if (typeof saiu?.next !== 'function') return saiu;
+    const { value, done } = saiu.next();
+    if (!done) pedaco.passos.unshift(() => saiu);
+    return value;
   }
 
   /** Planta e gente: sem a multidão sobra uma em cada doze. */

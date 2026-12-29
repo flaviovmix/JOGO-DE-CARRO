@@ -5,7 +5,7 @@ import { vestirDeSol } from '../ceu/material-com-sol.js';
 import { criarSorteio } from './repetir.js';
 
 const ALCANCE = 850; //          m pra frente e pra trás do carro: quem sai por uma ponta entra pela outra
-const CORES = [0xd9dbdc, 0xe9eaea, 0x8f9498, 0x1b1d20, 0x34383d, 0x6b1518, 0x1d3557, 0x9aa1a6, 0xc7c9c9, 0x7a5a2c];
+const CORES = [0xd9dbdc, 0xe9eaea, 0x8f9498, 0x1b1d20, 0x34383d, 0x6b1518, 0x1d3557, 0x9aa1a6, 0xc7c9c9, 0xe0a21a]; // o amarelo é o táxi
 const FILEIRAS = [
   { tira: 'central-sentido-recreio', sentido: -1, faixas: 3, velocidade: [15, 21] },
   { tira: 'lateral-sentido-recreio', sentido: -1, faixas: 2, velocidade: [9, 14] },

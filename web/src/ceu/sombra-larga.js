@@ -7,7 +7,7 @@ import { Color, DoubleSide, InstancedMesh, LinearFilter, LinearMipmapLinearFilte
  */
 export function criarSombraLarga(caixa, direcaoDoSol, tamanho) {
   const alvo = new WebGLRenderTarget(tamanho, Math.round((tamanho * caixa.fundo) / caixa.largura), {
-    format: RedFormat, type: UnsignedByteType, depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, anisotropy: 4,
+    format: RedFormat, type: UnsignedByteType, depthBuffer: false, samples: 4, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, anisotropy: 4,
   });
   const uniformes = {
     uSombraLarga: { value: alvo.texture },
@@ -62,10 +62,11 @@ export function criarSombraLarga(caixa, direcaoDoSol, tamanho) {
   /** Um programa por desenho de folha (e um pros prédios): copiar a malha não cria programa novo. */
   function pegarMaterial(malha) {
     const isPredio = malha.name === 'predios';
+    const nivel = malha.name === 'obra-do-trecho' ? malha.userData.nivel : null;
     const desenho = malha.material.alphaTest > 0 ? malha.material.map : null;
-    const chave = isPredio ? 'predios' : desenho?.uuid ?? 'cheia';
+    const chave = isPredio ? 'predios' : nivel !== null ? 'obra' : desenho?.uuid ?? 'cheia';
     if (!materiais.has(chave)) materiais.set(chave, new ShaderMaterial({
-      uniforms: { ...uniformes, uDesenho: { value: desenho } }, defines: { ...(isPredio && { IS_PREDIO: 1 }), ...(desenho && { TEM_DESENHO: 1 }) },
+      uniforms: { ...uniformes, uDesenho: { value: desenho }, uNivel: { value: nivel } }, defines: { ...(isPredio && { IS_PREDIO: 1 }), ...(nivel !== null && { IS_OBRA: 1 }), ...(desenho && { TEM_DESENHO: 1 }) },
       vertexShader: VERTICE, fragmentShader: FRAGMENTO, side: DoubleSide, depthTest: false, depthWrite: false,
     }));
     return materiais.get(chave);
@@ -82,6 +83,9 @@ varying vec2 vDesenho;
 attribute vec4 parede;
 attribute vec4 jeito;
 #endif
+#ifdef IS_OBRA
+uniform float uNivel;
+#endif
 void main() {
   vec4 lugar = vec4(position, 1.0);
   vec4 pe = vec4(0.0, 0.0, 0.0, 1.0);
@@ -95,6 +99,9 @@ void main() {
   #ifdef IS_PREDIO
   // Na parede a altura vem no segundo número; na laje, é a altura do prédio (a caixa d'água fica de fora).
   alto = parede.z > 0.01 ? min(max(parede.y, 0.0), 100.0) : jeito.z;
+  #endif
+  #ifdef IS_OBRA
+  alto = max(mundo.y - uNivel, 0.0);
   #endif
   #ifdef TEM_DESENHO
   vDesenho = uv;

@@ -4,6 +4,7 @@ import { subirSuave } from '../pista/relevo.js';
 import { criarMontagem } from './montagem.js';
 
 const COLUNAS_DE_PERTO = [0, 1.6, 5, 12, 22, 36, 52, 70, 92, 120, 155, 195, 240]; //  m depois da calçada
+const COLUNAS_NO_TRECHO = [300, 370, 440, 500, 570]; //  no trecho detalhado o chão de perto vai até onde vai o mapa dele
 const NIVEL_DA_AGUA = 0.3;
 const LADRILHO = 64; //                pontos da grade de longe por ladrilho
 const ESCONDIDO_ABAIXO = 14;
@@ -11,6 +12,7 @@ const FORA_DO_TUBO = 8.2; //            m do meio do túnel: dali pra dentro é 
 const TETO_DO_TUBO = 9.7;
 const PERTO_DO_TUNEL = 90; //           m: ali a terra de longe afunda pra baixo da rua, senão aparece dentro do tubo
 const COBERTO_POR_PERTO = 200; //      m do meio da avenida: ali o chão de perto cobre o de longe
+const COBERTO_NO_TRECHO = 520;
 const CORES = { //                      em cor de tela; o programa da placa mistura com o grão
   nada: [128, 124, 98], grama: [104, 124, 62], restinga: [98, 112, 60], mangue: [66, 88, 48], mata: [52, 76, 38], areia: [212, 196, 158], pedra: [122, 114, 104],
   agua: [96, 104, 88], predio: [140, 134, 120], rua: [124, 120, 108],
@@ -23,10 +25,12 @@ export function criarTerrenoDaAvenida({ avenida, cobertura }, regiao, corte, gra
   /** A faixa dos dois lados da rua, num pedaço do percurso. */
   function montarPerto({ de, ate, origem }) {
     const montagem = criarMontagem({ position: 3, normal: 3 });
+    const isTrecho = [de, ate].some((i) => corte.medirTrecho(corte.regua.pontos[i].s) > 0);
+    const colunas = isTrecho ? [...COLUNAS_DE_PERTO, ...COLUNAS_NO_TRECHO] : COLUNAS_DE_PERTO;
     [-1, 1].forEach((lado) => {
       let anterior = null;
       for (let i = de; i <= ate; i += 2) {
-        const fileira = porFileira(montagem, i, lado, origem);
+        const fileira = porFileira(montagem, i, lado, origem, colunas);
         if (anterior) for (let c = 1; c < fileira.length; c += 1) montagem.quadro(...(lado > 0 ? [anterior[c - 1], anterior[c], fileira[c - 1], fileira[c]] : [anterior[c], anterior[c - 1], fileira[c], fileira[c - 1]]));
         anterior = fileira;
       }
@@ -37,13 +41,13 @@ export function criarTerrenoDaAvenida({ avenida, cobertura }, regiao, corte, gra
     return chao;
   }
 
-  function porFileira(montagem, i, lado, origem) {
+  function porFileira(montagem, i, lado, origem, colunas) {
     const { s, rumo, x, z } = corte.regua.pontos[i];
     const beiras = corte.medirBeiras(s);
     const beira = corte.tunel[i] ? lado * FORA_DO_TUBO : lado < 0 ? beiras.esquerda : beiras.direita;
     const limite = medirFolgaDaCurva(corte.regua.pontos, i, lado);
     let ultima = 0;
-    return COLUNAS_DE_PERTO.map((longe, coluna) => {
+    return colunas.map((longe, coluna) => {
       ultima = Math.max(ultima + (coluna ? 0.4 : 0), Math.min(longe, Math.max(limite - Math.abs(beira), 3)));
       const d = beira + lado * ultima;
       const [px, pz] = [x + Math.cos(rumo) * d, z + Math.sin(rumo) * d];
@@ -83,17 +87,20 @@ function criarLonge(regiao, corte, material) {
 }
 
 /** Pra cada ponto da grade: a distância até a avenida, até 6 casas, e o teto da terra onde passa um túnel por baixo. */
-function marcarOQueFicaCoberto({ colunas, linhas, x0, z0, passo }, { regua: { pontos }, tunel }) {
+function marcarOQueFicaCoberto({ colunas, linhas, x0, z0, passo }, { regua: { pontos }, tunel, medirTrecho }) {
   const longes = new Float32Array(colunas * linhas).fill(1e6);
   const tetos = new Float32Array(colunas * linhas).fill(1e6);
   for (let i = 0; i < pontos.length; i += 8) {
-    const { x, y, z } = pontos[i];
+    const { x, y, z, s } = pontos[i];
+    const isTrecho = medirTrecho(s) > 0;
+    const alcance = isTrecho ? 15 : 7;
+    const encolhe = isTrecho ? COBERTO_POR_PERTO / COBERTO_NO_TRECHO : 1;
     const [c0, l0] = [Math.round((x - x0) / passo), Math.round((z - z0) / passo)];
-    for (let c = c0 - 7; c <= c0 + 7; c += 1) {
-      for (let l = l0 - 7; l <= l0 + 7; l += 1) {
+    for (let c = c0 - alcance; c <= c0 + alcance; c += 1) {
+      for (let l = l0 - alcance; l <= l0 + alcance; l += 1) {
         if (c < 0 || l < 0 || c >= colunas || l >= linhas) continue;
         const longe = Math.hypot(x0 + c * passo - x, z0 + l * passo - z);
-        longes[l * colunas + c] = Math.min(longes[l * colunas + c], longe);
+        longes[l * colunas + c] = Math.min(longes[l * colunas + c], longe * encolhe);
         if (tunel[i] && longe < PERTO_DO_TUNEL) tetos[l * colunas + c] = Math.min(tetos[l * colunas + c], y - 3);
       }
     }

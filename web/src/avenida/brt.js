@@ -8,12 +8,14 @@ const PISO = 0.95; //          m: a altura da porta do ônibus
 const LARGURA = 4.4;
 const TETO = 3.75;
 const ENTRE_MASTROS = 14;
+const LAMINAS = 9;
 
-/** As estações do BRT no canteiro central, com o teto pendurado em cabos, nos lugares e nos nomes do mapa. */
+/** As estações do BRT no canteiro central, nos lugares e nos nomes do mapa: teto claro em arco pendurado em cabos, venezianas brancas e a mureta de concreto. */
 export function criarEstacoes({ avenida }, corte, { sombraLarga, clima }) {
   const materiais = {
     concreto: new MeshStandardMaterial({ color: 0x9a958b, roughness: 0.9 }),
     metal: new MeshStandardMaterial({ color: 0xc3c8cb, roughness: 0.42, metalness: 0.55 }),
+    claro: new MeshStandardMaterial({ color: 0xcfd3d1, roughness: 0.55, metalness: 0.05, side: DoubleSide }),
     escuro: new MeshStandardMaterial({ color: 0x33383c, roughness: 0.55, metalness: 0.3, side: DoubleSide }),
     vidro: new MeshStandardMaterial({ color: 0x1c2b2e, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.55, side: DoubleSide }),
     luz: new MeshStandardMaterial({ color: 0xffffff, emissive: 0xeaf4ff, emissiveIntensity: 0.25 + clima.janelas * 5 }),
@@ -53,11 +55,8 @@ function montarPecas(comprimento) {
   const parede = LARGURA / 2 - 0.15;
   return [
     ['concreto', juntar([criarCaixa(LARGURA, PISO, comprimento, [0, PISO / 2, 0]), criarCaixa(1.9, PISO * 0.7, 7, [0, PISO * 0.35, meio + 3.4], { x: 0.12 })])],
-    ['escuro', juntar([
-      criarCaixa(LARGURA + 1.7, 0.16, comprimento + 3, [0, PISO + TETO, 0]),
-      ...[-1, 1].map((lado) => criarCaixa(0.12, 0.42, comprimento + 3, [lado * (LARGURA / 2 + 0.85), PISO + TETO + 0.05, 0])),
-      ...[-1, 1].flatMap((lado) => [0.5, 0.78, 2.72, 2.95, 3.18].map((altura) => criarCaixa(0.06, 0.09, comprimento, [lado * parede, PISO + altura, 0]))),
-    ])],
+    ['claro', juntar([criarTetoEmArco(comprimento + 3), ...[-1, 1].map((lado) => criarCaixa(0.1, 0.3, comprimento + 3, [lado * (LARGURA / 2 + 0.85), PISO + TETO, 0])), ...criarVenezianas(mastros, comprimento / quantos, parede)])],
+    ['escuro', juntar([-1, 1].flatMap((lado) => [0.5, 2.95].map((altura) => criarCaixa(0.06, 0.09, comprimento, [lado * parede, PISO + altura, 0]))))],
     ['metal', juntar([
       ...mastros.flatMap((z) => [
         ...[-1, 1].map((lado) => criarCaixa(0.13, TETO, 0.13, [lado * parede, PISO + TETO / 2, z])),
@@ -68,6 +67,21 @@ function montarPecas(comprimento) {
     ['vidro', juntar([-1, 1].map((lado) => criarCaixa(0.04, 1.8, comprimento * 0.96, [lado * parede, PISO + 1.75, 0])))],
     ['luz', juntar(mastros.map((z) => criarCaixa(0.25, 0.05, 3.4, [0, PISO + TETO - 0.14, z])))],
   ];
+}
+
+/** Uma fatia de cano deitada: baixa nas beiras e 45 cm mais alta no meio. */
+function criarTetoEmArco(comprimento) {
+  const [meia, flecha] = [LARGURA / 2 + 0.85, 0.45];
+  const raio = (meia * meia + flecha * flecha) / (2 * flecha);
+  const abre = Math.asin(meia / raio);
+  return new CylinderGeometry(raio, raio, comprimento, 10, 1, true, Math.PI - abre, abre * 2).rotateX(Math.PI / 2).translate(0, PISO + TETO + flecha - raio, 0);
+}
+
+/** Entre um mastro e outro, dois terços de veneziana branca; o vão que sobra é a porta. */
+function criarVenezianas(mastros, entre, parede) {
+  return mastros.flatMap((z) => [-1, 1].flatMap((lado) => (
+    Array.from({ length: LAMINAS }, (_, i) => criarCaixa(0.05, 0.13, entre * 0.64, [lado * (parede + 0.03), PISO + 0.75 + i * 0.235, z]))
+  )));
 }
 
 function porLetreiros(nome, comprimento, letreiros) {

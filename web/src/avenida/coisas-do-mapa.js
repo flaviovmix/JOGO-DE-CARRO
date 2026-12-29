@@ -18,6 +18,23 @@ export function repartirPorPedaco(lista, regua) {
   return porPedaco;
 }
 
+const NA_CALCADA_ATE = 7; //    m da beira da calçada: ponto mais longe que isso é de outra pista
+const LONGE_DEMAIS = 24;
+
+/**
+ * Onde fica cada ponto de ônibus: na calçada da avenida; ou, quando o mapa o põe na segunda pista da lateral, no lugar
+ * exato dele. Os de dentro do terminal ficam de fora: lá os abrigos são do próprio terminal.
+ */
+export function acharPontosDeOnibus({ coisas }, corte) {
+  return coisas.pontosDeOnibus.map(({ pontos: [x, z] }) => corte.regua.localizar(x / 10, z / 10)).flatMap(({ s, d }) => {
+    const beiras = corte.medirBeiras(s);
+    const [beira, praDentro] = d < 0 ? [beiras.esquerda, 1] : [beiras.direita, -1];
+    const depois = -praDentro * (d - beira);
+    if (depois < NA_CALCADA_ATE) return [{ s, d: beira + praDentro * 1.4, lado: Math.sign(d) }];
+    return depois < LONGE_DEMAIS && corte.lerPonte(s) < 0.05 ? [{ s, d, lado: Math.sign(d) }] : [];
+  });
+}
+
 /** O rumo do lado mais comprido de um contorno: é por ele que a coisa se alinha. */
 export function acharRumoMaisComprido(cantos) {
   let [maior, rumo] = [0, 0];

@@ -17,9 +17,11 @@ import { criarPinturaDaRua } from './pintura-da-rua.js';
 import { criarPlantio } from './plantio.js';
 import { criarPostos } from './postos.js';
 import { criarPredios } from './predios.js';
-import { COR_DO_GRAMADO_DA_AVENIDA, criarFabricaDeRua } from './rua.js';
+import { COR_DO_GRAMADO_DA_AVENIDA } from './cores-do-chao.js';
+import { criarFabricaDeRua } from './rua.js';
 import { criarTerrenoDaAvenida } from './terreno-da-avenida.js';
 import { criarTransito } from './transito.js';
+import { criarTrecho } from './trecho/trecho.js';
 import { criarTuneis } from './tuneis.js';
 
 const SOMBRA_ANDA_A_CADA = 110; //  m
@@ -35,30 +37,31 @@ export function criarCenarioDaAvenida({ cena, renderer, lugar, clima, perfil, gr
   const pintura = criarPinturaDaRua(dados, corte, grao, sombraLarga);
   const terreno = criarTerrenoDaAvenida(dados, regiao, corte, grao, sombraLarga);
   const luz = { sombraLarga, clima };
-  const mobiliario = criarMobiliario(dados, corte, luz);
+  const transito = criarTransito(corte, luz, perfil);
+  const trecho = criarTrecho(dados, corte, { grao, sombraLarga, clima, perfil, rua, pecasDoCarro: transito.carro });
+  const mobiliario = criarMobiliario(dados, corte, luz, trecho.temAgulha);
   const lampadas = criarLampadas(mobiliario.listarPostes, corte);
   const estacoes = criarEstacoes(dados, corte, luz);
   const marcos = criarMarcos(dados, corte, mobiliario.materiais.abrigo, clima);
-  const plantio = criarPlantio(dados, regiao, corte, sombraLarga, { densidade: perfil.densidadeDasPlantas });
   const pedestres = criarPedestres(dados, corte, sombraLarga, { densidade: perfil.densidadeDaGente });
-  const transito = criarTransito(corte, luz, perfil);
+  const plantio = criarPlantio(dados, regiao, corte, sombraLarga, { densidade: perfil.densidadeDasPlantas, temAgulha: trecho.temAgulha });
   const bairro = criarBairro(dados, corte, grao, sombraLarga, transito.carro);
   const tuneis = criarTuneis(dados, regiao, corte, { terreno: terreno.material, concreto: rua.concreto, luzDoTunel, grao, sombraLarga });
   const [passarelas, postos, muros, metro] = [criarPassarelas(dados, corte, rua.concreto), criarPostos(dados, corte, luz), criarMuros(dados, corte, rua.concreto), criarTetoDoMetro(dados, corte, sombraLarga)];
   const predios = criarPredios(dados, corte, regiao, { grao, ...luz });
   const chaoDeCima = criarChaoVistoDeCima(perfil.alcanceDaGrama * 1.5);
   const grama = criarGrama({ clima, sombraLarga, grao, chao: chaoDeCima.uniformes, corDoGramado: COR_DO_GRAMADO_DA_AVENIDA }, perfil);
-  const camadas = { terreno: [], duro: [], rua: [] };
+  const camadas = { terreno: [], duro: [], trecho: [], rua: [], agulha: [] };
   const pedacos = criarPedacos(cena, corte.regua, [
     (pedaco) => guardar(rua.montar(pedaco), 'rua', 0), (pedaco) => pintura.montar(pedaco), (pedaco) => guardar([terreno.montarPerto(pedaco)], 'terreno', 0),
-    (pedaco) => guardar(bairro.montar(pedaco) ?? [], 'duro', 0), muros.montar, plantio.plantar,
+    (pedaco) => guardar(bairro.montar(pedaco) ?? [], 'duro', 0), (pedaco) => guardar(trecho.chao(pedaco), 'trecho', 0), (pedaco) => guardar(trecho.agulhas(pedaco), 'agulha', 0), ...trecho.oficinas, muros.montar, plantio.plantar,
     ...[tuneis, estacoes, marcos, mobiliario, passarelas, postos, metro, pedestres].map(({ montar: montarPeca }) => (pedaco) => [montarPeca(pedaco)].flat().filter(Boolean).map(mostrarNoReflexo)),
   ], perfil.avenida, perfil.plantaRefleteAte);
   let sombraEm = null;
   let temNovidade = false;
   let escuro = 0;
 
-  cena.add(terreno.criarLonge(), terreno.criarAgua(), grama.malha, mostrarNoReflexo(transito.grupo));
+  cena.add(terreno.criarLonge(), terreno.criarAgua(), grama.malha, mostrarNoReflexo(transito.grupo), mostrarNoReflexo(trecho.transito), ...trecho.mostrarMateriais());
 
   /** Anota a malha na camada dela: a foto de cima, que diz onde nasce grama, precisa saber o que é rua. */
   function guardar(malhas, camada, qual) {
@@ -82,6 +85,8 @@ export function criarCenarioDaAvenida({ cena, renderer, lugar, clima, perfil, gr
     pedacos.acompanhar(s);
     escuro = luzDoTunel.medirEscuro(s);
     transito.animar(s, dt);
+    trecho.acompanhar(camera.position);
+    trecho.animar(s, dt);
     lampadas.acompanhar(s, camera, escuro);
     esconderPrediosLonge(s);
     limparCamadas();
@@ -114,7 +119,7 @@ export function criarCenarioDaAvenida({ cena, renderer, lugar, clima, perfil, gr
     sombraEm = { ...centro, faltavam: pedacos.quantosFaltam() > 0 };
     sombraLarga.mudarCaixa({ x0: centro.x - LADO_DA_SOMBRA / 2, z0: centro.z - LADO_DA_SOMBRA / 2, largura: LADO_DA_SOMBRA, fundo: LADO_DA_SOMBRA });
     sombraLarga.carimbar(renderer, juntarQuemFazSombra(centro));
-    if (clima.lampadas > 0) luzLarga.carimbar(renderer, mobiliario.listarPostes(s - LADO_DA_SOMBRA, s + LADO_DA_SOMBRA));
+    if (clima.lampadas > 0) luzLarga.carimbar(renderer, [...mobiliario.listarPostes(s - LADO_DA_SOMBRA, s + LADO_DA_SOMBRA), ...trecho.listarPostes(centro, LADO_DA_SOMBRA * 0.6)]);
   }
 
   /** O plano que encosta na rua logo à frente do carro, com a ladeira dela: é nele que o molhado reflete. */
@@ -134,13 +139,13 @@ export function criarCenarioDaAvenida({ cena, renderer, lugar, clima, perfil, gr
     const malhas = cena.children.filter((peca) => peca.name === 'predios' && Math.hypot(peca.position.x - centro.x, peca.position.z - centro.z) < LADO_DA_SOMBRA);
     pedacos.lerGrupos().forEach((grupo) => {
       if (Math.hypot(grupo.position.x - centro.x, grupo.position.z - centro.z) > LADO_DA_SOMBRA * 0.85) return;
-      grupo.traverse((peca) => { if (peca.name === 'planta' && peca.userData.versao === 'longe') malhas.push(peca); });
+      grupo.traverse((peca) => { if (peca.name === 'obra-do-trecho' || (peca.name === 'planta' && peca.userData.versao === 'longe')) malhas.push(peca); });
     });
     return malhas;
   }
 
   return {
-    montar, acompanhar, limpar: () => {}, lerObstaculos: () => criarObstaculos({ paredes: predios.paredes }),
+    montar, acompanhar, limpar: () => {}, lerObstaculos: () => criarObstaculos({ paredes: [...predios.paredes, ...trecho.paredes] }),
     aplicar, acharPlanoDaRua, lampadasNoAr: lampadas.noAr, listarCarrosPertos: transito.listarPertos,
     lerEscuro: () => escuro, reflexoDoTunel: criarReflexoDoTunel(renderer, perfil.larguraDoPanorama / 4),
   };

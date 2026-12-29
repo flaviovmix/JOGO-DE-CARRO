@@ -14,7 +14,10 @@ const percurso = lerBytes('percurso.bin');
 const TIPOS = { float32: Float32Array, int16: Int16Array, uint8: Uint8Array };
 const lerTabela = (nome) => new TIPOS[avenida.tabelas[nome].tipo](percurso, avenida.tabelas[nome].comeco, avenida.tabelas[nome].quantos);
 const regiao = criarRegiao({ avenida, relevo: new Int16Array(lerBytes('relevo.bin')), cobertura: { colunas: 0, linhas: 0, tons: [] } });
-const corte = criarCorte({ avenida, lerTabela }, regiao);
+/** Sem navegador não há como ler o mapa do chão do trecho: fora da pista a roda sente grama, e o piloto não sai dela. */
+const chaoDoTrecho = { colunas: 0, linhas: 0, tons: [] };
+const trecho = JSON.parse(readFileSync(new URL('trecho.json', pasta), 'utf8'));
+const corte = criarCorte({ avenida, trecho, chaoDoTrecho, lerTabela }, regiao);
 const chao = criarChaoDaAvenida(corte);
 
 const DT = 1 / 240;
