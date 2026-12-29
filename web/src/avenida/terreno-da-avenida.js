@@ -4,6 +4,7 @@ import { subirSuave } from '../pista/relevo.js';
 import { criarMontagem } from './montagem.js';
 
 const COLUNAS_DE_PERTO = [0, 1.6, 5, 12, 22, 36, 52, 70, 92, 120, 155, 195, 240]; //  m depois da calçada
+const DEGRAU_DA_CALCADA = 0.6; //      m: até aqui a terra sobe rente à calçada; mais alto que isso é viaduto, e embaixo passa rua
 const COLUNAS_NA_PLANICIE = [300, 370, 440, 500, 570]; // na planície o chão de perto vai até onde vai o mapa detalhado
 const NIVEL_DA_AGUA = 0.3;
 const LADRILHO = 64; //                pontos da grade de longe por ladrilho
@@ -47,13 +48,24 @@ export function criarTerrenoDaAvenida({ avenida, cobertura }, regiao, corte, gra
     const beira = corte.tunel[i] ? lado * FORA_DO_TUBO : lado < 0 ? beiras.esquerda : beiras.direita;
     const limite = medirFolgaDaCurva(corte.regua.pontos, i, lado);
     let ultima = 0;
-    return colunas.map((longe, coluna) => {
+    const encosta = encostarNaCalcada(montagem, i, lado, beira, origem);
+    return [encosta, ...colunas.map((longe, coluna) => {
       ultima = Math.max(ultima + (coluna ? 0.4 : 0), Math.min(longe, Math.max(limite - Math.abs(beira), 3)));
       const d = beira + lado * ultima;
       const [px, pz] = [x + Math.cos(rumo) * d, z + Math.sin(rumo) * d];
       const y = corte.tunel[i] ? cobrirTubo(regiao.lerAltura(px, pz), corte.regua.pontos[i].y, Math.abs(d)) : corte.lerAlturaDeFora(px, pz, s, d);
       return montagem.ponto([px - origem.x, y - origem.y, pz - origem.z], [0, 1, 0]);
-    });
+    })];
+  }
+
+  /** A calçada é uma lâmina: sem esta beirada, quem olha do gramado vê por baixo dela. */
+  function encostarNaCalcada(montagem, i, lado, beira, origem) {
+    const { s, x, y, z, rumo } = corte.regua.pontos[i];
+    const [px, pz] = [x + Math.cos(rumo) * beira, z + Math.sin(rumo) * beira];
+    const terra = corte.tunel[i] ? y : corte.lerAlturaDeFora(px, pz, s, beira);
+    const calcada = y + (corte.acharTira(s, beira - lado * 0.1)?.altura ?? 0);
+    const topo = calcada > terra && calcada - terra < DEGRAU_DA_CALCADA ? calcada - 0.01 : terra;
+    return montagem.ponto([px - origem.x, topo - origem.y, pz - origem.z], [0, 1, 0]);
   }
 
   return { material, montarPerto, criarLonge: () => criarLonge(regiao, corte, material), criarAgua: () => criarAgua(regiao, grao, sombraLarga) };

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from chao_do_detalhe import em_passos
+from chao_do_detalhe import TETO_SOLTO, em_passos
 from coisas_do_detalhe import os_postos
 from le_o_detalhe import Area
 from predios_da_avenida import numero_da_marca
@@ -38,7 +38,7 @@ class Frente:
 
 def e_comercio(marcas):
     tipo, andares = marcas["building"], numero_da_marca(marcas.get("building:levels", "")) or 0
-    return tipo in COMERCIO or "shop" in marcas or "office" in marcas or tipo == "yes" and andares < MAIS_ANDARES
+    return tipo in COMERCIO or "shop" in marcas or "office" in marcas or tipo == "yes" and (andares < MAIS_ANDARES or "name" in marcas)
 
 
 def as_frentes(lugares, parte):
@@ -59,8 +59,8 @@ def paredes_da_rua(lugares, parte, sinal):
     """[(metro em que começa, a que distância está a parede a cada PASSO)]: um item por prédio de comércio que dá pra rua."""
     comeco, tamanho = parte.de - 60, int((parte.ate - parte.de + 120) / PASSO)
     perto, dono = np.full(tamanho, np.inf), np.full(tamanho, -1)
-    for i, (_, contorno, _, lado, _) in enumerate(parte.predios):
-        if lado * sinal > 0:
+    for i, (_, contorno, _, lado, marcas) in enumerate(parte.predios):
+        if lado * sinal > 0 and marcas["building"] not in TETO_SOLTO:
             _, s, d = lugares.de(em_passos(np.vstack((contorno, contorno[:1])), 1.0))
             casas, longe = np.round((s - comeco) / PASSO).astype(int), np.abs(d)
             serve = (casas >= 0) & (casas < tamanho) & (d * sinal > 0)

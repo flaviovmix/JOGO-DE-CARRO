@@ -62,7 +62,7 @@ export function criarTetoDoMetro({ avenida }, corte, sombraLarga) {
     return [grupo];
   }
 
-  return { montar };
+  return { montar, materiais: { material, chapa } };
 }
 
 function lerArco(f) {

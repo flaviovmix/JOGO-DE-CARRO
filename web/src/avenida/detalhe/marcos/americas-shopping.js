@@ -28,7 +28,8 @@ export const LETREIROS_DO_AMERICAS = [NOME, NOME_EM_PE, RIACHUELO, PONTO, FORMUL
 
 const [ALTO_DA_TORRE, ALTO_DA_FRENTE, ALTO_DO_CORPO] = [18.6, 20, 12.6];
 /** Anéis da torre: [de, até, quanto sai]. Entre um e outro fica o vão escuro. */
-const ANEIS = [[0, 4.2, 0.45], [4.9, 9.4, 0.95], [10.1, 14.2, 0.95], [14.9, ALTO_DA_TORRE, 0.45]];
+const SALTO_DO_ANEL = 0.95;
+const ANEIS = [[0, 4.2, 0.45], [4.9, 9.4, SALTO_DO_ANEL], [10.1, 14.2, SALTO_DO_ANEL], [14.9, ALTO_DA_TORRE, 0.45]];
 /** Em metros do percurso e de lado, do canto da Benvindo de Novaes até a frente de granito. */
 const CURVA = [[6700, -105], [6698, -95.5], [6698.6, -87.5], [6703.4, -80.6], [6711, -76.6], [6719, -77], [6728, -81]];
 const FUNDO_DA_TORRE = [[6770, -80], [6768, -98], [6778, -126], [6746, -156]];
@@ -67,9 +68,9 @@ function erguerTorre(obra, prancheta, curva, fundo) {
   });
   NA_TORRE.forEach(([letreiro, onde, y]) => {
     const meio = Math.round(onde * (curva.length - 1));
-    const alcance = 3;
-    const face = medirFace(curva[Math.min(curva.length - 1, meio + alcance)], curva[Math.max(0, meio - alcance)]);
-    prancheta.pregar(letreiro, face, face.largura / 2, y, 1.45);
+    const face = medirFace(curva[Math.min(curva.length - 1, meio + 1)], curva[Math.max(0, meio - 1)]);
+    const barriga = curva[meio].clone().sub(face.em(face.largura / 2)).dot(face.normal); // a parede é redonda e a placa é reta
+    prancheta.pregar(letreiro, face, face.largura / 2, y, barriga + SALTO_DO_ANEL + 0.15);
   });
 }
 

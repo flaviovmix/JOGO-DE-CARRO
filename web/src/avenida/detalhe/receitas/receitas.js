@@ -2,13 +2,14 @@ import { TINTAS as T } from '../tintas.js';
 import { acharRede, numerar } from './cores-das-lojas.js';
 import { RECEITAS_DO_AMERICAS } from './do-americas.js';
 import { RECEITAS_DO_BARRASHOPPING } from './do-barrashopping.js';
+import { RECEITAS_DO_RESTO } from './do-resto.js';
 import { centroDeTelha, concessionaria, loja } from './moldes.js';
 
 /**
  * Como é cada prédio da frente da avenida, pelo número dele no mapa. A forma vem do contorno do OpenStreetMap; a altura, as
  * cores e o jeito da fachada foram olhados na rua. Nome escrito em letra nossa, nenhum logotipo.
  */
-const RECEITAS = { ...RECEITAS_DO_AMERICAS, ...RECEITAS_DO_BARRASHOPPING };
+const RECEITAS = { ...RECEITAS_DO_RESTO, ...RECEITAS_DO_AMERICAS, ...RECEITAS_DO_BARRASHOPPING };
 export const LETREIROS_DAS_RECEITAS = Object.values(RECEITAS).flatMap(({ letreiros = [] }) => letreiros);
 
 const PAREDES = [T.branco, T.creme, T.gelo, T.bege, T.branquinho, T.cinzaClaro, T.pessegoClaro];

@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import { criarGrama } from '../cenario/grama.js';
 import { criarObstaculos } from '../pista/obstaculos.js';
 import { mostrarNoReflexo, NO_REFLEXO } from '../imagem/espelho.js';
+import { esconderAmostras } from './amostras.js';
 import { criarBairro } from './bairro.js';
 import { criarFrota } from './carro-de-rua.js';
 import { criarEstacoes } from './brt.js';
@@ -64,7 +65,7 @@ export function criarCenarioDaAvenida({ cena, renderer, lugar, clima, perfil, gr
   let temNovidade = false;
   let escuro = 0;
 
-  cena.add(terreno.criarLonge(), terreno.criarAgua(), grama.malha, mostrarNoReflexo(transito.grupo), mostrarNoReflexo(detalhe.transito), ...detalhe.mostrarMateriais());
+  cena.add(terreno.criarLonge(), terreno.criarAgua(), grama.malha, mostrarNoReflexo(transito.grupo), mostrarNoReflexo(detalhe.transito), ...detalhe.mostrarMateriais(), ...esconderAmostras([tuneis, metro, estacoes, mobiliario].flatMap(({ materiais }) => Object.values(materiais)), Object.values(postos.materiais)));
 
   /** Anota a malha na camada dela: a foto de cima, que diz onde nasce grama, precisa saber o que é rua. */
   function guardar(malhas, camada, qual) {

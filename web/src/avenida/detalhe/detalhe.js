@@ -1,6 +1,7 @@
-import { CylinderGeometry, Mesh, MeshStandardMaterial } from 'three';
+import { CylinderGeometry, MeshStandardMaterial } from 'three';
 import { juntar } from '../../carro/roda.js';
 import { criarCaixa } from '../../carro/formas.js';
+import { esconderAmostras } from '../amostras.js';
 import { vestirTodosDeSol } from '../../ceu/material-com-sol.js';
 import { repetir } from '../repetir.js';
 import { criarAgulhas } from './agulhas.js';
@@ -51,7 +52,7 @@ export function criarDetalhe(dados, corte, { grao, sombraLarga, clima, perfil, r
   /** Uma amostra de cada material, pra placa montar os programas no carregamento e não no meio da avenida. */
   function mostrarMateriais() {
     const cisco = criarCaixa(0.01, 0.01, 0.01, [0, -400, 0]);
-    return [...[material, chao.material, construcoes.material].map((um) => new Mesh(cisco, um)), ...repetir([[cisco, material]], [{ x: 0, y: 0, z: 0 }]), ...repetir([[frota.modelos[0].longe, frota.material]], [{ x: 0, y: -400, z: 0, cor: 0xffffff }])];
+    return [...esconderAmostras([material, chao.material, construcoes.material]), ...repetir([[cisco, material]], [{ x: 0, y: 0, z: 0 }]), ...repetir([[frota.modelos[0].longe, frota.material]], [{ x: 0, y: -400, z: 0, cor: 0xffffff }])];
   }
 
   return {

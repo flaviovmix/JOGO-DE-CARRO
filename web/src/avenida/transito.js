@@ -11,28 +11,33 @@ const FILEIRAS = [
   { tira: 'lateral-sentido-recreio', sentido: -1, faixas: 2, velocidade: [9, 14] },
   { tira: 'lateral-sentido-barra', sentido: 1, faixas: 2, velocidade: [9, 14] },
 ];
+const BALANCO = 0.22; //         parte da distância entre dois carros que cada um avança e atrasa sem alcançar o vizinho
+const UMA_VOLTA_DO_BALANCO = [22, 40]; // s
 const FAROL = [1, 0.97, 0.9];
 const LANTERNA = [0.75, 0.03, 0.03];
-const CORREDORES = [{ tira: 'brt-sentido-barra', sentido: 1 }, { tira: 'brt-sentido-recreio', sentido: -1 }];
+const CORREDORES = [{ tira: 'brt-sentido-barra', sentido: 1, faixas: 1, velocidade: [14, 17] }, { tira: 'brt-sentido-recreio', sentido: -1, faixas: 1, velocidade: [14, 17] }];
 
 /** Carros nas pistas vizinhas e ônibus do BRT no corredor. Não entram na pista do jogo e não batem em ninguém. */
 export function criarTransito(corte, { sombraLarga, clima }, { carrosNoTransito }, frota) {
   const grupo = new Group();
   const pecas = montarPecas(sombraLarga, clima);
   const sorteio = criarSorteio(77);
-  const carros = Array.from({ length: carrosNoTransito }, (_, i) => nascer(FILEIRAS[i % FILEIRAS.length], sorteio));
-  const onibus = Array.from({ length: 6 }, (_, i) => ({ ...CORREDORES[i % 2], s: sorteio() * ALCANCE * 2, faixa: 0, faixas: 1, rapidez: 14 + sorteio() * 3 }));
+  const carros = enfileirar(FILEIRAS, carrosNoTransito, sorteio);
+  const onibus = enfileirar(CORREDORES, 6, sorteio);
   const linhas = [...carros, ...onibus].map((veiculo) => ({ ...veiculo, tira: corte.tiras.find(({ nome }) => nome === veiculo.tira) }));
   const andando = criarFrotaAndando(frota, carros.length, sorteio);
   const osOnibus = pecas.map((par) => criarCopias(par, onibus.length));
   grupo.add(andando.grupo, ...osOnibus);
   const boneco = new Object3D();
+  let tempo = 0;
 
   function animar(sDoJogador, dt) {
+    tempo += dt;
     linhas.forEach((veiculo, i) => {
-      veiculo.s += veiculo.sentido * veiculo.rapidez * dt;
-      const daqui = veiculo.s - sDoJogador;
-      veiculo.s = sDoJogador + ((((daqui + ALCANCE) % (ALCANCE * 2)) + ALCANCE * 2) % (ALCANCE * 2)) - ALCANCE;
+      veiculo.naFila += veiculo.sentido * veiculo.rapidez * dt;
+      const daqui = veiculo.naFila - sDoJogador;
+      veiculo.naFila = sDoJogador + ((((daqui + ALCANCE) % (ALCANCE * 2)) + ALCANCE * 2) % (ALCANCE * 2)) - ALCANCE;
+      veiculo.s = veiculo.naFila + veiculo.balanco * Math.sin(tempo * veiculo.compasso + veiculo.fase);
       pousar(veiculo);
       if (i < carros.length) andando.pousar(i, boneco.matrix);
       else osOnibus.forEach((malha) => malha.setMatrixAt(i - carros.length, boneco.matrix));
@@ -64,8 +69,22 @@ export function criarTransito(corte, { sombraLarga, clima }, { carrosNoTransito 
   return { grupo, animar, aplicar: andando.aplicar, listarPertos };
 }
 
-function nascer({ tira, sentido, faixas, velocidade }, sorteio) {
-  return { tira, sentido, faixas, faixa: Math.floor(sorteio() * faixas), s: sorteio() * ALCANCE * 2, rapidez: velocidade[0] + sorteio() * (velocidade[1] - velocidade[0]) };
+/**
+ * Reparte os veículos pelas pistas, em fila: todos de uma pista na mesma velocidade e a uma distância certa, cada um avançando
+ * e atrasando um pouco. Assim nenhum atravessa o outro, nem onde duas faixas viram uma.
+ */
+function enfileirar(pistas, quantos, sorteio) {
+  const rapidezes = pistas.map(({ velocidade: [menor, maior] }) => menor + sorteio() * (maior - menor));
+  const porPista = Math.ceil(quantos / pistas.length);
+  const vao = (ALCANCE * 2) / porPista;
+  return Array.from({ length: quantos }, (_, i) => {
+    const { tira, sentido, faixas } = pistas[i % pistas.length];
+    const [naPista, volta] = [Math.floor(i / pistas.length), UMA_VOLTA_DO_BALANCO[0] + sorteio() * (UMA_VOLTA_DO_BALANCO[1] - UMA_VOLTA_DO_BALANCO[0])];
+    return {
+      tira, sentido, faixas, faixa: Math.floor(sorteio() * faixas), naFila: naPista * vao, s: 0, rapidez: rapidezes[i % pistas.length],
+      balanco: vao * BALANCO, compasso: (Math.PI * 2) / volta, fase: sorteio() * Math.PI * 2,
+    };
+  });
 }
 
 function criarCopias([geometria, material], quantos) {

@@ -15,7 +15,8 @@ O jogo do Unreal vira um jogo de navegador, no computador e no celular, com o me
 
 ## Estado em 29/12/2026 (notebook NITRO)
 
-A avenida toda, os três climas, os 12 efeitos e o trecho do BarraShopping no detalhe estão feitos e provados por robô.
+A avenida toda, os três climas e os 12 efeitos estão feitos, e o detalhe em volta da avenida vai do km 1,2 ao 22,3 (do
+Recreio ao metrô do Jardim Oceânico), provado por robô.
 **Ninguém dirigiu com a mão ainda.**
 Nada foi enviado nem publicado: está em commits locais, no ramo `versao-web`.
 
@@ -37,11 +38,11 @@ Nada foi enviado nem publicado: está em commits locais, no ramo `versao-web`.
 2. A cara das fachadas, a cor dos prédios e o que está escrito nas lojas (nenhum logotipo copiado).
 3. 2.034 prédios de recheio, onde o mapa está vazio e a cidade não está.
 4. As árvores dos canteiros (o mapa só tem parte delas), os postes e a fiação.
-5. A forma do BarraShopping, da Cidade das Artes, do metrô e do Guanabara: o contorno é do mapa, o resto é a olho.
+5. A forma dos marcos: o contorno é do mapa, o resto é a olho.
 
 ### De fora
 
-1. O sentido contrário (o carro só vai pra Zona Sul). Saída e retorno de verdade, só no trecho do BarraShopping.
+1. O sentido contrário (o carro só vai pra Zona Sul).
 2. Os outdoors da Joatinga e a ponte do metrô.
 3. Bater nos carros do trânsito: eles andam nas pistas vizinhas e não entram na do jogador.
 
@@ -67,6 +68,59 @@ Olhado em 28/12/2026, só pra olhar: nenhuma foto, textura ou modelo do Google e
 | 22,3 | metrô com teto branco de treliça, passarela, fiação, Pedra da Gávea grande à esquerda |
 | 24 | morro com casas, canteiro estreito |
 
+## O detalhe na avenida inteira (km 1,2 a 22,3)
+
+Pedido dele: *"continuar com a o resto da avenida inteira, proximo no america shopping"*. O que o BarraShopping ganhou primeiro
+passou a valer pra avenida toda, em **nove partes de 2,4 km** (`web/dados/avenida/detalhe/`). O jogo busca cada parte uns 2,6 km
+antes de o carro chegar, então o começo continua leve.
+
+### Igual ao real, tirado do mapa público
+
+1. As ruas de dentro, os acessos, os corredores de estacionamento, as cancelas, os muros e o contorno dos prédios.
+2. O nome das lojas que o mapa traz (483 nomes), cada um na fachada do prédio em que está.
+3. Os postos, com a cor da bandeira que o mapa diz.
+
+### Estimado
+
+1. **Os marcos, olhados no Street View:** Américas Shopping (torre branca em anéis, frente de granito com a marquise vermelha dos
+   táxis, o lado comprido da Benvindo de Novaes), Recreio Shopping e o hotel de vidro verde, Mundial, Ribalta, o templo do km
+   13,25, Rio Design com o 7777, Millennium, as letras do Barra Mall, a Barra Tower, o Meliá, o Guanabara e o Città. Alturas a olho.
+2. **O pátio na frente das lojas:** o mapa quase nunca desenha, a rua tem em todo lugar. É calçado da calçada à vitrine, com uma
+   fileira de vagas (duas quando o recuo passa de 16 m). Lugar com muro na frente não ganha.
+3. **As casas e os prédios baixos das ruas de dentro:** uns 8 mil, inventados ao longo das ruas do mapa e só onde ele não
+   desenha nada. Do lado do morro, só casa; do lado do mar, casa e prédio de 3 a 5 andares.
+4. As calçadas e as árvores das ruas de dentro, a cor das redes de loja (cor e nome em letra nossa, sem logotipo) e o American Pet
+   ao lado do Américas, que está na rua e não está no mapa.
+
+### De fora
+
+1. Do km 22,3 ao fim (metrô, ponte da Joatinga, elevado e túnel) ficou como era: prédios do mapa com a fachada simples.
+2. O canal embaixo da ponte do km 3,4 e a avenida que passa embaixo da do 9,3: ali o aterro é fechado.
+3. Lojas que mudaram depois do mapa: o nome é o do OpenStreetMap, não o de hoje.
+4. Nas ruas de dentro os carros se cruzam sem esperar. Na avenida eles andam em fila e nenhum atravessa o outro.
+
+### Fichas do Street View, 29/12/2026
+
+| Km | O que se vê |
+|---|---|
+| 3,8 | hotel de base de pedra clara, marquise branca em colunas altas, torre de vidro em quadradinhos verdes; totem do Recreio Shopping em pilares cor de tijolo |
+| 4,1 | One Offices de vidro claro; em frente, duas torres escuras com tira branca em pé |
+| 5,3 | Guanabara do Recreio em obra na foto de 2024: a fachada daqui é estimada |
+| 6,2 a 6,4 | lojas recuadas com carro na frente: loja vermelha, Blue Pacific todo azul, Blue Atlantic com bico no meio |
+| 6,5 | pórtico do Time Center |
+| 6,7 | Américas Shopping: torre branca de quatro anéis na esquina, palmeiras no gramado, totem escuro, granito rosado, vidro azul-noite, marquise vermelha e táxis; do lado, American Pet azul e a Venancio branca |
+| 7,1 | posto azul e amarelo, lanchonete |
+| 8,75 | Mundial: parede clara com o nome laranja enorme, vidro verde embaixo |
+| 12,3 | Ribalta: vidro azul, lâminas de metal, portal branco |
+| 13,25 | templo de granito claro, janelas em pé, agulha verde com a estátua dourada, cerca viva em dois degraus |
+| 13,9 | Barra Tower: tijolo com duas tiras de vidro verde, placa azul 8445 |
+| 14,1 | Meliá claro com tiras de tijolo |
+| 14,35 | letras vermelhas do Barra Mall no gramado |
+| 14,7 | Rio Design: parede branca com painéis, entrada verde, treliça no terraço, 7777 vermelho |
+| 14,9 | Millennium: azulado, saia de telha, colunata branca em curva |
+| 19,6 | Guanabara: cunha amarela e nome vermelho |
+| 21,2 | Comitê Olímpico cor de salmão com arco; em frente, o portal marrom do Città com treliça branca |
+
 ## O trecho do BarraShopping (km 15,1 a 19,4)
 
 Do Info Barra à estação Riviera, a terceira depois do shopping (Parque das Rosas, Ricardo Marinho, Riviera). O mapa tem
@@ -84,8 +138,8 @@ o chão do estacionamento é asfalto pra roda, e grade, parede e beira de viadut
 
 ### Estimado, olhando o Street View
 
-1. A altura, as cores e a fachada de cada prédio (`web/src/avenida/trecho/receitas.js`, um por um).
-2. Os marcos (`trecho/marcos/`): a concha e a Estátua da Liberdade do New York City Center, o totem, os painéis, a passagem
+1. A altura, as cores e a fachada de cada prédio (`web/src/avenida/detalhe/receitas/`, um por um).
+2. Os marcos (`detalhe/marcos/`): a concha e a Estátua da Liberdade do New York City Center, o totem, os painéis, a passagem
    coberta e os pórticos do BarraShopping, o teto em colunas do Village Mall, o pórtico do 4200, a torre do relógio e os
    toldos do Bayside, as velas de concreto da Cidade das Artes, os telhados e a torre de lona da Alvorada.
 3. Os postos: cores e preços inventados, sem marca. Os nomes dos lugares, em letra nossa.

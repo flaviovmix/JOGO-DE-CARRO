@@ -10,6 +10,7 @@ const VELOCIDADE = [11, 19];
 const FAIXA = 3.4;
 const ACIMA = 0.03;
 const ESCONDIDO = -300;
+const ESPALHA = 0.618; //     cada carro novo de uma rua cai no maior buraco que os outros deixaram
 
 /**
  * Os carros das ruas em volta da avenida: a Ayrton Senna por baixo do viaduto, a Luís Carlos Prestes, a Salvador Allende. São
@@ -17,7 +18,7 @@ const ESCONDIDO = -300;
  */
 export function criarTransitoDasRuas({ planicie }, nivel, frota, { carrosNoTransito }) {
   const sorteio = criarSorteio(911);
-  const rotas = planicie.rotas.map(({ p, l, f, s }) => ({ ...medirRota(emMetros(p), Math.max(1, Math.min(f, Math.floor((l / 10 - 0.6) / FAIXA)))), s }));
+  const rotas = planicie.rotas.map(({ p, l, f, s }) => ({ ...medirRota(emMetros(p), Math.max(1, Math.min(f, Math.floor((l / 10 - 0.6) / FAIXA)))), s, corrido: 0, nascidos: 0, rapidez: VELOCIDADE[0] + sorteio() * (VELOCIDADE[1] - VELOCIDADE[0]) }));
   const { grupo, pousar, atualizar, aplicar } = criarFrotaAndando(frota, carrosNoTransito, sorteio);
   const carros = Array.from({ length: carrosNoTransito }, () => ({ rota: null }));
   const boneco = new Object3D();
@@ -26,8 +27,9 @@ export function criarTransitoDasRuas({ planicie }, nivel, frota, { carrosNoTrans
   function animar(s, dt) {
     if (repartidoEm === null || Math.abs(s - repartidoEm) > TROCA_A_CADA) repartir(s);
     if (!grupo.visible) return;
+    rotas.forEach((rota) => { rota.corrido += rota.rapidez * dt; });
     carros.forEach((carro, i) => {
-      if (carro.rota) andar(carro, dt);
+      if (carro.rota) andar(carro);
       else boneco.position.y = ESCONDIDO;
       boneco.updateMatrix();
       pousar(i, boneco.matrix);
@@ -35,9 +37,9 @@ export function criarTransitoDasRuas({ planicie }, nivel, frota, { carrosNoTrans
     atualizar();
   }
 
-  function andar(carro, dt) {
-    carro.andado = (carro.andado + carro.rapidez * dt) % carro.rota.comprimento;
-    const { x, z, rumo } = posicionar(carro.rota, carro.andado, carro.lado);
+  /** Na mesma rua todos andam na mesma velocidade: nenhum atravessa o outro. */
+  function andar({ rota, saiu, lado }) {
+    const { x, z, rumo } = posicionar(rota, (saiu + rota.corrido) % rota.comprimento, lado);
     boneco.position.set(x, nivel + ACIMA, z);
     boneco.rotation.y = -rumo;
   }
@@ -60,7 +62,8 @@ function nascer(rotas, metros, sorteio) {
   let onde = sorteio() * metros;
   const rota = rotas.find(({ comprimento, faixas }) => { onde -= comprimento * faixas; return onde <= 0; }) ?? rotas[0];
   const faixa = Math.floor(sorteio() * rota.faixas);
-  return { rota, lado: (faixa - (rota.faixas - 1) / 2) * FAIXA, andado: sorteio() * rota.comprimento, rapidez: VELOCIDADE[0] + sorteio() * (VELOCIDADE[1] - VELOCIDADE[0]) };
+  rota.nascidos += 1;
+  return { rota, lado: (faixa - (rota.faixas - 1) / 2) * FAIXA, saiu: ((rota.nascidos * ESPALHA) % 1) * rota.comprimento };
 }
 
 function medirRota(pontos, faixas) {

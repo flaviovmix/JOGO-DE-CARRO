@@ -86,7 +86,8 @@ const ANDARES = {
 };
 
 /** Marquise, saia de telha, faixa de letreiro e cornija: o que passa na frente da parede. */
-function fazerRemates(obra, face, { marquise, saias = [], faixaColorida, cornija, colunas, altura }) {
+function fazerRemates(obra, face, { marquise, saias = [], faixaColorida, cornija, colunas, listras, altura }) {
+  if (listras) porListras(obra, face, listras);
   if (marquise && (face.isDaFrente || marquise.emTodas)) obra.blocoNaFace(face, [0, face.largura], [marquise.y, marquise.y + marquise.alto], [0, marquise.sai], marquise.tinta);
   saias.forEach((saia) => porSaiaDeTelha(obra, face, saia));
   if (faixaColorida && (face.isDaFrente || faixaColorida.emTodas)) obra.blocoNaFace(face, [0, face.largura], [faixaColorida.y, faixaColorida.y + faixaColorida.alto], [0, 0.22], faixaColorida.tinta);
@@ -94,6 +95,12 @@ function fazerRemates(obra, face, { marquise, saias = [], faixaColorida, cornija
   if (colunas && face.isDaFrente) {
     repartir(face.largura, colunas.modulo).forEach(([u0]) => obra.blocoNaFace(face, [u0, u0 + colunas.larga], [0, colunas.ate], [colunas.sai - colunas.larga, colunas.sai], colunas.tinta));
   }
+}
+
+/** Tiras em pé de cima a baixo da parede: o vidro da torre de tijolo, o tijolo do hotel claro. `parte` é quanto da parede elas cobrem. */
+function porListras(obra, face, { tinta, quantas, parte, de, ate }) {
+  const larga = (face.largura * parte) / quantas;
+  repartir(face.largura, face.largura / quantas).forEach(([u0, u1]) => obra.blocoNaFace(face, [(u0 + u1 - larga) / 2, (u0 + u1 + larga) / 2], [de, ate], [0, 0.35], tinta));
 }
 
 /** O telhadinho de telha que contorna os centros comerciais da Barra: sai da parede e desce. */
