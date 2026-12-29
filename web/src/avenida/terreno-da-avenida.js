@@ -5,7 +5,7 @@ import { criarMontagem } from './montagem.js';
 
 const COLUNAS_DE_PERTO = [0, 1.6, 5, 12, 22, 36, 52, 70, 92, 120, 155, 195, 240]; //  m depois da calçada
 const NIVEL_DA_AGUA = 0.3;
-const LADRILHO = 40; //                pontos da grade de longe por ladrilho
+const LADRILHO = 64; //                pontos da grade de longe por ladrilho
 const ESCONDIDO_ABAIXO = 14;
 const FORA_DO_TUBO = 8.2; //            m do meio do túnel: dali pra dentro é o tubo
 const TETO_DO_TUBO = 9.7;

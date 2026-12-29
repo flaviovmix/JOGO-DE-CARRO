@@ -5,6 +5,12 @@ const PERFIS = {
     saltoDoTerreno: 1, arvores: 2600, fiosDeGrama: 26000, alcanceDaGrama: 78, torcedores: 2400, fumaca: 420, faiscas: 260,
     densidadeDasPlantas: 1, densidadeDaGente: 1, carrosNoTransito: 90, gotas: 13000, borrifo: 1600, escalaDoReflexo: 0.36, reflexoACada: 1, plantaRefleteAte: 260, avenida: { naFrente: 1500, atras: 480, prediosAte: 5200 },
   },
+  media: {
+    nome: 'media', nitidezMaxima: 1, amostras: 2, temDesfoque: true,
+    larguraDoPanorama: 2048, passosDaNuvem: 30, tamanhoDaSombra: 1024, sombraLarga: 2048,
+    saltoDoTerreno: 2, arvores: 1700, fiosDeGrama: 12000, alcanceDaGrama: 60, torcedores: 1500, fumaca: 300, faiscas: 180,
+    densidadeDasPlantas: 0.8, densidadeDaGente: 0.7, carrosNoTransito: 54, gotas: 8000, borrifo: 1000, escalaDoReflexo: 0.3, reflexoACada: 2, plantaRefleteAte: 160, avenida: { naFrente: 1100, atras: 340, prediosAte: 4200 },
+  },
   leve: {
     nome: 'leve', nitidezMaxima: 1.25, amostras: 2, temDesfoque: false,
     larguraDoPanorama: 1024, passosDaNuvem: 26, tamanhoDaSombra: 1024, sombraLarga: 2048,
@@ -17,11 +23,24 @@ const FOLGADO = 1 / 57;
 const NITIDEZ_MINIMA = 0.55;
 const NITIDEZ_NO_MOLHADO = 1;
 
-/** Celular começa no perfil leve. `?qualidade=alta` ou `leve` no endereço força um dos dois. */
+/** As placas de vídeo que vêm dentro do processador: o Chrome usa essa mesmo quando o notebook tem outra melhor. */
+const PLACA_DO_PROCESSADOR = /intel(?!.*arc)|radeon(\(tm\))? (graphics|vega)|basic render|swiftshader|llvmpipe/i;
+
+/** O nome da placa em que o navegador vai desenhar, ou vazio se ele não conta. */
+export function lerPlaca() {
+  const gl = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' });
+  const ficha = gl?.getExtension('WEBGL_debug_renderer_info');
+  const nome = ficha ? String(gl.getParameter(ficha.UNMASKED_RENDERER_WEBGL)) : '';
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return nome;
+}
+
+/** Celular começa no perfil leve; computador, no que a placa dele aguenta. `?qualidade=alta`, `media` ou `leve` força um. */
 export function escolherPerfil() {
   const pedido = new URLSearchParams(location.search).get('qualidade');
   if (Object.hasOwn(PERFIS, pedido ?? '')) return PERFIS[pedido];
-  return matchMedia('(pointer: coarse)').matches ? PERFIS.leve : PERFIS.alta;
+  if (matchMedia('(pointer: coarse)').matches) return PERFIS.leve;
+  return PLACA_DO_PROCESSADOR.test(lerPlaca()) ? PERFIS.media : PERFIS.alta;
 }
 
 /**

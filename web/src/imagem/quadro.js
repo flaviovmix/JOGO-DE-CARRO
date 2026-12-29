@@ -29,8 +29,8 @@ export function criarQuadro(renderer, cena, camera, { clima, amostras, escalaDoR
 
   function ajustar(largura, altura) {
     tamanho = { largura, altura };
-    [alvos.cena, alvos.borrada].forEach((alvo) => alvo.setSize(largura, altura));
-    alvos.noAr.setSize(largura >> 1, altura >> 1);
+    alvos.cena.setSize(largura, altura);
+    [alvos.noAr, alvos.borrada].forEach((alvo) => alvo.setSize(largura >> 1, altura >> 1));
     espelho?.ajustar(largura, altura);
     brilho.ajustar(largura, altura);
   }
@@ -88,18 +88,17 @@ export function criarQuadro(renderer, cena, camera, { clima, amostras, escalaDoR
     temSombraPronta = true;
     renderer.setRenderTarget(alvos.cena);
     renderer.render(cena, camera);
-    let imagem = alvos.cena.texture;
+    const imagem = alvos.cena.texture;
     const forcaNoAr = ligados.luz && luzNoAr ? Math.max(clima.luzNoAr, escuro * 0.2) : 0;
     if (forcaNoAr > 0.01) {
       luzNoAr.pintar(renderer, { profundidade: alvos.cena.depthTexture, telaPraMundo: matrizes.telaPraMundo, camera, tempo: momento.tempo, forca: forcaNoAr, alvo: alvos.noAr });
     }
     if (ligados.desfoque) {
       desfoque.pintar(renderer, { cena: imagem, profundidade: alvos.cena.depthTexture, ...matrizes, mundoPraCarro: momento.mundoPraCarro, dt: momento.dt, alvo: alvos.borrada });
-      imagem = alvos.borrada.texture;
     }
     const luzQueVaza = brilho.pintar(renderer, imagem, tamanho.largura, tamanho.altura);
     revelacao.pintar(renderer, {
-      uCena: imagem, uBrilho: luzQueVaza, uNoAr: alvos.noAr.texture, uTemNoAr: forcaNoAr > 0.01 ? 1 : 0, uProfundidade: alvos.cena.depthTexture, uSolNaTela: acharSol(),
+      uCena: imagem, uBrilho: luzQueVaza, uBorrada: alvos.borrada.texture, uTemBorrada: ligados.desfoque ? 1 : 0, uNoAr: alvos.noAr.texture, uTemNoAr: forcaNoAr > 0.01 ? 1 : 0, uProfundidade: alvos.cena.depthTexture, uSolNaTela: acharSol(),
       uProporcao: tamanho.largura / tamanho.altura, uTempo: momento.tempo, uVento: momento.vento,
       uExposicao: acostumarOOlho(escuro, momento.dt), uTemBrilho: ligados.brilho ? 1 : 0, uTemRaios: ligados.luz ? 1 - escuro : 0, uTemLente: ligados.lente ? clima.chuva * Math.max(0, 1 - escuro * 1.5) : 0,
     }, null);

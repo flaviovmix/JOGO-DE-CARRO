@@ -4,7 +4,7 @@ import { criarPasse } from './passe.js';
 /** Último passe: a gota na lente, os raios do sol, o brilho, os riscos de vento do turbo e a passagem do HDR pra cor de tela. */
 export function criarRevelacao({ exposicao, tom, corDoSol, brilho }) {
   const passe = criarPasse(FRAGMENTO, {
-    uCena: { value: null }, uBrilho: { value: null }, uNoAr: { value: null }, uTemNoAr: { value: 0 }, uProfundidade: { value: null },
+    uCena: { value: null }, uBrilho: { value: null }, uBorrada: { value: null }, uTemBorrada: { value: 0 }, uNoAr: { value: null }, uTemNoAr: { value: 0 }, uProfundidade: { value: null },
     uSolNaTela: { value: new Vector3() }, uExposicao: { value: exposicao },
     uTomDaSombra: { value: new Vector3(...tom.sombra) }, uTomDaLuz: { value: new Vector3(...tom.luz) }, uCorDosRaios: { value: corDoSol },
     uProporcao: { value: 1 }, uTempo: { value: 0 }, uVento: { value: 0 },
@@ -23,6 +23,8 @@ const FRAGMENTO = /* glsl */`
 varying vec2 vUv;
 uniform sampler2D uCena;
 uniform sampler2D uBrilho;
+uniform sampler2D uBorrada;
+uniform float uTemBorrada;
 uniform sampler2D uNoAr;
 uniform float uTemNoAr;
 uniform sampler2D uProfundidade;
@@ -38,6 +40,12 @@ uniform float uTemBrilho;
 uniform float uForcaDoBrilho;
 uniform float uTemRaios;
 uniform float uTemLente;
+
+// A cena nítida, trocada pela borrada onde o chão corre.
+vec3 lerImagem(vec2 uv) {
+  vec4 borrada = texture2D(uBorrada, uv);
+  return mix(texture2D(uCena, uv).rgb, borrada.rgb, borrada.a * uTemBorrada);
+}
 
 float sortear(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.103, 0.0973));
@@ -144,7 +152,8 @@ void main() {
   vec2 separa = doMeio * dot(doMeio, doMeio) * 0.016 * uVento;
   vec3 lente = desviarPelaLente(vUv);
   vec2 uv = clamp(vUv + lente.xy, 0.001, 0.999);
-  vec3 cor = vec3(texture2D(uCena, uv - separa).r, texture2D(uCena, uv).g, texture2D(uCena, uv + separa).b);
+  vec3 cor = lerImagem(uv);
+  if (uVento > 0.01) cor = vec3(lerImagem(uv - separa).r, cor.g, lerImagem(uv + separa).b);
   cor += texture2D(uNoAr, uv).rgb * uTemNoAr;
   // Sem o HDR, o que passa do branco é cortado: é por isso que luz forte vira mancha chapada.
   cor = mix(min(cor, vec3(1.0)), cor, uTemBrilho);

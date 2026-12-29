@@ -6,6 +6,7 @@ const TEMPO_DO_OBTURADOR = 1 / 52;
 /**
  * Desfoque de movimento: descobre onde cada ponto do mundo estava no quadro anterior e borra
  * nessa direção. O carro do jogador fica de fora, porque a câmera anda junto com ele.
+ * O alvo tem metade da tela: o que está borrado não precisa de mais, e o quarto número diz quanto usar dele.
  */
 export function criarDesfoque() {
   const passe = criarPasse(FRAGMENTO, {
@@ -50,7 +51,7 @@ bool isDoCarro(vec4 mundo) {
 }
 
 void main() {
-  vec4 cor = texture2D(uCena, vUv);
+  vec4 cor = vec4(min(texture2D(uCena, vUv).rgb, vec3(40.0)), 0.0);
   vec4 mundo = lerMundo(vUv);
   if (isDoCarro(mundo)) { gl_FragColor = cor; return; }
   vec4 antes = uQuadroAnterior * mundo;
@@ -61,13 +62,13 @@ void main() {
   float sorteio = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   vec3 soma = cor.rgb;
   float pesos = 1.0;
-  for (int i = 0; i < 11; i++) {
-    float t = (float(i) + sorteio) / 11.0 - 0.5;
+  for (int i = 0; i < 9; i++) {
+    float t = (float(i) + sorteio) / 9.0 - 0.5;
     vec2 uv = vUv + rastro * t;
     if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 || isDoCarro(lerMundo(uv))) continue;
     soma += min(texture2D(uCena, uv).rgb, vec3(40.0));
     pesos += 1.0;
   }
-  gl_FragColor = vec4(soma / pesos, 1.0);
+  gl_FragColor = vec4(soma / pesos, smoothstep(0.0012, 0.005, tamanho));
 }
 `;

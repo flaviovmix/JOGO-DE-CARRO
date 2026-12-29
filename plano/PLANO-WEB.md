@@ -101,7 +101,9 @@ depois da chuva). A chuva muda a imagem e o som, não a aderência: a direção 
 | 8 | Traçado da pista de teste | diferença zero nos 2.269 pontos | |
 | 9 | Avenida inteira, piloto de teste | 6min30s, máxima 248 km/h | 6min40s, máxima 248 km/h |
 
-Ritmo no NITRO, em tela cheia (1920 x 1080): 60 quadros por segundo nos três climas, com 6 milhões de triângulos.
+Ritmo no NITRO, em tela cheia, aberto pelo `jogar.cmd` (placa RTX 3050): 60 quadros por segundo nos três climas, com os
+12 efeitos ligados. No Chrome comum o mesmo notebook abre o jogo na placa da Intel, que é bem mais fraca: ali ele entra
+sozinho na qualidade média.
 Celular simulado, com o processador quatro vezes mais lento: 60 no sol com quedas a 30; perto de 30 na chuva e à noite.
 O computador estava ocupado por outras sessões nas medidas de celular. **Celular de verdade não foi medido.** Se o
 aparelho não acompanha nem com a tela menos nítida, o jogo desliga o reflexo sozinho.
@@ -137,4 +139,8 @@ Carregamento: 5 a 8 segundos na primeira vez (eram 15), com 4,6 MB de mapa.
 7. O reflexo desenhado antes da primeira sombra existir dá erro na placa: no primeiro quadro a sombra vai junto.
 8. Carregamento de 15 s era a placa montando 55 programas um por um: `compileAsync` monta juntos, e o programa das
    nuvens começa enquanto a avenida é erguida.
-9. Ritmo medido com o computador ocupado mente: conferir a placa e o processador antes, e repetir.
+9. **As provas forçavam a placa boa e o Chrome dele abria na fraca:** eu dizia 60 quadros, e na tela dele o jogo borrava,
+   ia a 26 e desligava o reflexo sozinho. Pedir `high-performance` na página não adianta no Chrome do Windows. O
+   `jogar.cmd` abre na boa, e as provas agora abrem na mesma placa que ele.
+10. Os carros parados e do trânsito tinham 4 mil triângulos cada, 3,4 milhões na cena: com um sexto disso são iguais de longe.
+11. Ritmo medido com o computador ocupado mente: conferir a placa e o processador antes, e repetir.

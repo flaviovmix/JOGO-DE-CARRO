@@ -11,6 +11,7 @@ const FILEIRAS = [
   { tira: 'lateral-sentido-recreio', sentido: -1, faixas: 2, velocidade: [9, 14] },
   { tira: 'lateral-sentido-barra', sentido: 1, faixas: 2, velocidade: [9, 14] },
 ];
+const POUCAS_FACES = { lados: 14, entre: 2 }; // são centenas na rua, vistos de longe: o casco cheio pesava mais que a avenida
 const FAROL = [1, 0.97, 0.9];
 const LANTERNA = [0.75, 0.03, 0.03];
 const CORREDORES = [{ tira: 'brt-sentido-barra', sentido: 1 }, { tira: 'brt-sentido-recreio', sentido: -1 }];
@@ -93,7 +94,7 @@ function montarPecas(sombraLarga, clima) {
     carro: [
       [criarLatariaComum(), vestir(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0.15 }))],
       [criarVidrosComuns(), vidro],
-      [juntar([-0.76, 0.76].flatMap((x) => [-1.28, 1.27].map((z) => new CylinderGeometry(0.335, 0.335, 0.24, 18).rotateZ(Math.PI / 2).translate(x, 0.335, z)))), pneu],
+      [juntar([-0.76, 0.76].flatMap((x) => [-1.28, 1.27].map((z) => new CylinderGeometry(0.335, 0.335, 0.24, 12).rotateZ(Math.PI / 2).translate(x, 0.335, z)))), pneu],
       [criarLuzesComuns(), luzes],
     ],
     onibus: [
@@ -116,11 +117,11 @@ function criarLatariaComum() {
     criarCasco([
       { z: -2.06, y: 0.5, largura: 0.72, altura: 0.24, quina: 5 }, { z: -1.94, y: 0.54, largura: 0.83, altura: 0.31, quina: 6 }, { z: -0.9, y: 0.58, largura: 0.86, altura: 0.32, quina: 6 },
       { z: 0.9, y: 0.6, largura: 0.86, altura: 0.34, quina: 6 }, { z: 1.92, y: 0.62, largura: 0.84, altura: 0.36, quina: 6 }, { z: 2.04, y: 0.6, largura: 0.76, altura: 0.3, quina: 5 },
-    ]),
+    ], POUCAS_FACES),
     criarCasco([
       { z: -1.0, y: 0.92, largura: 0.72, altura: 0.06, quina: 6 }, { z: -0.3, y: 1.14, largura: 0.66, altura: 0.32, quina: 6 }, { z: 0.35, y: 1.17, largura: 0.66, altura: 0.36, quina: 6 },
       { z: 1.15, y: 1.15, largura: 0.65, altura: 0.34, quina: 6 }, { z: 1.86, y: 0.98, largura: 0.68, altura: 0.12, quina: 6 },
-    ]),
+    ], POUCAS_FACES),
   ]);
 }
 
@@ -128,7 +129,7 @@ function criarVidrosComuns() {
   return criarCasco([
     { z: -1.03, y: 0.94, largura: 0.66, altura: 0.05, quina: 6 }, { z: -0.36, y: 1.13, largura: 0.685, altura: 0.27, quina: 7 }, { z: 0.35, y: 1.15, largura: 0.685, altura: 0.29, quina: 7 },
     { z: 1.15, y: 1.13, largura: 0.675, altura: 0.27, quina: 7 }, { z: 1.9, y: 0.98, largura: 0.62, altura: 0.09, quina: 6 },
-  ]);
+  ], POUCAS_FACES);
 }
 
 function criarLuzesComuns() {

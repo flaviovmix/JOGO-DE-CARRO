@@ -1,32 +1,33 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, ExtrudeGeometry, LatheGeometry, Quaternion, Shape, Vector2, Vector3 } from 'three';
 
 const LADOS_DA_SECAO = 28;
+const FATIAS_ENTRE_DUAS = 5;
 
 /**
  * Corpo liso feito de fatias, como casco de barco. Cada fatia é
  * { z, x, y, largura, altura, quina }: quina 2 é oval, 4 ou mais é quase caixa.
  */
-export function criarCasco(fatias) {
-  const lisas = refinarFatias(fatias, 5);
+export function criarCasco(fatias, { lados = LADOS_DA_SECAO, entre = FATIAS_ENTRE_DUAS } = {}) {
+  const lisas = refinarFatias(fatias, entre);
   const posicoes = [];
   const uvs = [];
   const indices = [];
   lisas.forEach((fatia, i) => {
-    for (let k = 0; k <= LADOS_DA_SECAO; k += 1) {
-      const angulo = (k / LADOS_DA_SECAO) * Math.PI * 2;
+    for (let k = 0; k <= lados; k += 1) {
+      const angulo = (k / lados) * Math.PI * 2;
       posicoes.push(fatia.x + fatia.largura * arredondar(Math.cos(angulo), fatia.quina), fatia.y + fatia.altura * arredondar(Math.sin(angulo), fatia.quina), fatia.z);
-      uvs.push(k / LADOS_DA_SECAO, i / (lisas.length - 1));
+      uvs.push(k / lados, i / (lisas.length - 1));
     }
   });
-  const porFatia = LADOS_DA_SECAO + 1;
+  const porFatia = lados + 1;
   for (let i = 0; i < lisas.length - 1; i += 1) {
-    for (let k = 0; k < LADOS_DA_SECAO; k += 1) {
+    for (let k = 0; k < lados; k += 1) {
       const a = i * porFatia + k;
       indices.push(a, a + 1, a + porFatia, a + 1, a + porFatia + 1, a + porFatia);
     }
   }
-  fecharPonta(posicoes, uvs, indices, lisas[0], 0, true);
-  fecharPonta(posicoes, uvs, indices, lisas.at(-1), (lisas.length - 1) * porFatia, false);
+  fecharPonta(posicoes, uvs, indices, lisas[0], 0, true, lados);
+  fecharPonta(posicoes, uvs, indices, lisas.at(-1), (lisas.length - 1) * porFatia, false, lados);
   return montarGeometria(posicoes, uvs, indices);
 }
 
@@ -34,11 +35,11 @@ function arredondar(valor, quina) {
   return Math.sign(valor) * Math.abs(valor) ** (2 / quina);
 }
 
-function fecharPonta(posicoes, uvs, indices, fatia, inicio, isComeco) {
+function fecharPonta(posicoes, uvs, indices, fatia, inicio, isComeco, lados) {
   const centro = posicoes.length / 3;
   posicoes.push(fatia.x, fatia.y, fatia.z);
   uvs.push(0.5, isComeco ? 0 : 1);
-  for (let k = 0; k < LADOS_DA_SECAO; k += 1) {
+  for (let k = 0; k < lados; k += 1) {
     const [a, b] = [inicio + k, inicio + k + 1];
     indices.push(...(isComeco ? [centro, b, a] : [centro, a, b]));
   }

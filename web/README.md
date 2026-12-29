@@ -6,6 +6,9 @@ real, o que é estimado e o que falta: [plano/PLANO-WEB.md](../plano/PLANO-WEB.m
 
 ## Rodar
 
+**Pra jogar: dois cliques em `jogar.cmd`.** Ele liga o servidor (porta 8814) e abre uma janela do Chrome na placa de vídeo boa.
+Em notebook com duas placas o Chrome comum abre a página na fraca, e a página não consegue mudar isso.
+
 ```
 node server.mjs            abre em http://localhost:8815
 node server.mjs --rede     atende também o celular no mesmo Wi-Fi
@@ -19,7 +22,7 @@ No endereço:
 |---|---|
 | O clima | `?clima=sol`, `chuva` ou `noite` (também no menu) |
 | A pista de teste | `?lugar=pista` |
-| A qualidade | `?qualidade=alta` ou `leve`; sem isso, o celular começa na leve |
+| A qualidade | `?qualidade=alta`, `media` ou `leve`; sem isso, a placa boa fica na alta, a que vem no processador na média e o celular na leve |
 
 ## Dirigir
 
@@ -89,13 +92,15 @@ node qa/toque.cjs [celular|empe]           joga com dois dedos
 node qa/freio-de-mao.cjs [busca]           a derrapada na avenida
 node qa/engasgos.cjs [segundos] [busca] [tela]   corre de verdade e lista cada quadro lento
 node qa/ritmo.cjs [tela] [segundos] [freio] [busca]   quadros por segundo
+node qa/na-placa-certa.cjs <pasta> [clima,clima]   janela de verdade, como o jogar.cmd: placa, ritmo e efeitos
+node qa/quanto-pesa.cjs [busca] [efeito,efeito]    milissegundos de cada quadro, com e sem cada efeito
 node qa/onde-gasta.cjs [tela] [busca]      que função gasta o tempo do processador
 node qa/som.cjs [busca]                    volume e tom, sem tocar nada
 node qa/volta.cjs, derrapa.cjs, vitrine.cjs, fotografa.cjs <pasta>   a pista de teste e o carro parado
 ```
 
 Pedem o Chrome e o Playwright (`PLAYWRIGHT_PATH`, ou o do laboratório do Chrome em `%LOCALAPPDATA%/notebooklm-lab`).
-`ENDERECO` muda o servidor da prova.
+`ENDERECO` muda o servidor da prova. Elas abrem na placa do Chrome comum; `PLACA=forte` força a boa.
 
 ## O que veio de fora
 

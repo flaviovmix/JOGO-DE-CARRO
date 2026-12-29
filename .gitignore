@@ -6,3 +6,6 @@ __pycache__/
 
 # O que o mapa público devolveu: baixa-se de novo com pecas/avenida/baixa_*.py
 dados-do-mapa/
+
+# O perfil da janela do jogo (web/jogar.cmd)
+.janela-do-jogo/
