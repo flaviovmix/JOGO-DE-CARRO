@@ -1,0 +1,93 @@
+.menu,
+.pausa {
+  position: fixed;
+  display: grid;
+  gap: 18px;
+  align-content: end;
+  justify-items: start;
+}
+
+.menu {
+  inset: auto 0 0 0;
+  padding: 160px max(6vw, var(--margem)) max(5vh, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, rgb(14 9 6 / 0.88) 30%, transparent);
+}
+
+.pausa {
+  inset: 0;
+  align-content: center;
+  justify-items: center;
+  background: rgb(14 9 6 / 0.62);
+}
+
+.menu-titulo {
+  font-size: clamp(44px, 11vh, 104px);
+  font-weight: 1000;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+
+.menu-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.botao {
+  min-height: 56px;
+  padding: 0 30px;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: var(--vidro);
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.botao:hover {
+  border-color: var(--destaque);
+}
+
+.botao-principal {
+  border-color: var(--destaque);
+  background: var(--destaque);
+  color: var(--texto-no-destaque);
+}
+
+.menu-teclas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  font-size: 16px;
+}
+
+.menu-teclas dt {
+  font-weight: 900;
+}
+
+.menu-teclas dd {
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+body:not([data-tela="menu"]) .menu,
+body:not([data-tela="pausa"]) .pausa {
+  display: none;
+}
+
+/* No celular os comandos já estão desenhados na tela. */
+@media (pointer: coarse) {
+  .menu-teclas {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .botao,
+  .menu-botoes {
+    width: 100%;
+  }
+
+  .pausa {
+    padding: 0 var(--margem);
+  }
+}

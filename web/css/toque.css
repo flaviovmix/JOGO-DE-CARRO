@@ -1,0 +1,64 @@
+/* Botões de dirigir: só existem em tela de toque. O carro acelera sozinho. */
+.toque {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .toque {
+    --lado: clamp(68px, 19vw, 96px);
+    position: fixed;
+    inset: auto var(--margem) max(22px, env(safe-area-inset-bottom)) var(--margem);
+    display: grid;
+    grid-template: "mao mao . . turbo" "esquerda direita . . freio" / auto auto 1fr auto auto;
+    gap: 12px;
+    pointer-events: none;
+  }
+
+  .toque button {
+    height: var(--lado);
+    min-width: var(--lado);
+    padding: 0 10px;
+    border: 1px solid var(--linha);
+    border-radius: 26px;
+    background: rgb(14 9 6 / 0.4);
+    font-size: 17px;
+    font-weight: 900;
+    pointer-events: auto;
+    touch-action: none;
+  }
+
+  .toque .apertado {
+    background: rgb(255 196 0 / 0.55);
+  }
+
+  .toque .toque-esquerda { grid-area: esquerda; font-size: 28px; }
+  .toque .toque-direita { grid-area: direita; font-size: 28px; }
+  .toque .toque-mao { grid-area: mao; height: 54px; }
+  .toque .toque-freio { grid-area: freio; }
+  .toque .toque-turbo { grid-area: turbo; background: rgb(20 110 255 / 0.5); }
+  .toque .toque-turbo.apertado { background: rgb(90 190 255 / 0.85); }
+
+  .instrumentos {
+    bottom: calc(max(22px, env(safe-area-inset-bottom)) + 6px);
+    right: auto;
+    left: 50%;
+    width: 34vw;
+    transform: translateX(-50%);
+    text-align: center;
+  }
+
+  .velocidade {
+    font-size: 14px;
+  }
+
+  .turbo-nome {
+    display: none;
+  }
+}
+
+/* Em pé os botões tomam a largura toda: a velocidade sobe pra cima deles. */
+@media (pointer: coarse) and (orientation: portrait) {
+  .instrumentos {
+    bottom: calc(max(22px, env(safe-area-inset-bottom)) + 250px);
+  }
+}

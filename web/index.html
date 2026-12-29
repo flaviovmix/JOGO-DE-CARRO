@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#120d0a">
+    <title>Pista de teste</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%230b7a3b%27/%3E%3Cpath d=%27M4 20l3-7h18l3 7v5H4z%27 fill=%27%23ffffff%27/%3E%3Cpath d=%27M14 13h4v12h-4z%27 fill=%27%23ffc400%27/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="./css/base.css">
+    <link rel="stylesheet" href="./css/painel.css">
+    <link rel="stylesheet" href="./css/menu.css">
+    <link rel="stylesheet" href="./css/toque.css">
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three.module.min.js" } }
+    </script>
+  </head>
+  <body data-tela="carregando">
+    <canvas class="pista" aria-label="A pista, vista de trás do carro"></canvas>
+
+    <section class="tempos" aria-label="Tempos da volta">
+      <p class="tempos-agora">0:00,00</p>
+      <dl class="tempos-lista">
+        <div><dt>Melhor</dt><dd class="tempos-melhor">-:--,--</dd></div>
+        <div><dt>Última</dt><dd class="tempos-ultima">-:--,--</dd></div>
+      </dl>
+      <svg class="mapa" aria-hidden="true">
+        <path class="mapa-pista mapa-beira" />
+        <path class="mapa-pista" />
+        <circle class="mapa-carro" r="26" />
+      </svg>
+    </section>
+
+    <p class="aviso" role="status" hidden></p>
+
+    <section class="instrumentos" aria-label="Velocidade e turbo">
+      <p class="velocidade"><span class="velocidade-numero">0</span> km/h</p>
+      <div class="turbo">
+        <span class="turbo-nome">Turbo</span>
+        <span class="turbo-barra"><span class="turbo-carga"></span></span>
+      </div>
+    </section>
+
+    <nav class="atalhos" aria-label="Atalhos">
+      <button class="atalho" type="button" data-acao="camera">Câmera</button>
+      <button class="atalho" type="button" data-acao="voltar">Voltar pra pista</button>
+      <button class="atalho" type="button" data-acao="pausar">Pausa</button>
+    </nav>
+
+    <div class="toque">
+      <button type="button" class="toque-esquerda" data-comando="esquerda" aria-label="Virar pra esquerda">◀</button>
+      <button type="button" class="toque-direita" data-comando="direita" aria-label="Virar pra direita">▶</button>
+      <button type="button" class="toque-mao" data-comando="freioDeMao">Derrapa</button>
+      <button type="button" class="toque-freio" data-comando="freia">Freio</button>
+      <button type="button" class="toque-turbo" data-comando="turbo">Turbo</button>
+    </div>
+
+    <main class="menu">
+      <h1 class="menu-titulo">Pista de teste</h1>
+      <div class="menu-botoes">
+        <button class="botao botao-principal" type="button" data-acao="correr">Dirigir</button>
+      </div>
+      <dl class="menu-teclas">
+        <div><dt>Setas ou W A S D</dt><dd>acelerar, frear e virar</dd></div>
+        <div><dt>Shift</dt><dd>turbo</dd></div>
+        <div><dt>Espaço</dt><dd>freio de mão, pra derrapar</dd></div>
+        <div><dt>C</dt><dd>troca a câmera</dd></div>
+        <div><dt>Controle</dt><dd>gatilhos, A turbo, B freio de mão</dd></div>
+      </dl>
+    </main>
+
+    <section class="pausa" aria-label="Jogo parado">
+      <h2 class="menu-titulo">Pausa</h2>
+      <div class="menu-botoes">
+        <button class="botao botao-principal" type="button" data-acao="pausar">Continuar</button>
+        <button class="botao" type="button" data-acao="recomecar">Largar de novo</button>
+        <button class="botao" type="button" data-acao="sair">Sair</button>
+      </div>
+    </section>
+
+    <div class="carregando" role="status">
+      <p>Preparando a pista</p>
+      <progress class="carregando-barra" max="1" value="0"></progress>
+    </div>
+
+    <script type="module" src="./src/principal.js"></script>
+  </body>
+</html>

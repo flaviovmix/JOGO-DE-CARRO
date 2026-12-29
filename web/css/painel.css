@@ -1,0 +1,170 @@
+/* O que se lê dirigindo. Nada aqui recebe toque, menos os atalhos. */
+.tempos,
+.instrumentos,
+.aviso {
+  position: fixed;
+  pointer-events: none;
+  text-shadow: var(--sombra-da-letra);
+}
+
+.tempos {
+  left: var(--margem);
+  top: var(--margem-do-topo);
+}
+
+.tempos-agora {
+  font-size: clamp(30px, 5vh, 46px);
+  font-weight: 1000;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.tempos-agora.cortada {
+  opacity: 0.45;
+}
+
+.tempos-lista {
+  display: flex;
+  gap: 18px;
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.tempos-lista dt {
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
+.tempos-lista dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.mapa {
+  display: block;
+  width: clamp(96px, 15vw, 170px);
+  margin-top: 12px;
+  overflow: visible;
+}
+
+.mapa-pista {
+  fill: none;
+  stroke: var(--texto);
+  stroke-width: 13;
+  stroke-linejoin: round;
+}
+
+.mapa-beira {
+  stroke: rgb(0 0 0 / 0.38);
+  stroke-width: 30;
+}
+
+.mapa-carro {
+  fill: var(--destaque);
+  stroke: rgb(0 0 0 / 0.6);
+  stroke-width: 8;
+}
+
+.instrumentos {
+  right: var(--margem);
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: min(300px, 34vw);
+  text-align: right;
+}
+
+.velocidade {
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.velocidade-numero {
+  font-size: clamp(52px, 10vh, 92px);
+  font-weight: 1000;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+.turbo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.turbo-barra {
+  flex: 1;
+  height: 12px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.45);
+  overflow: hidden;
+}
+
+.turbo-carga {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--turbo);
+  transform-origin: left;
+}
+
+.turbo.ativo .turbo-carga {
+  background: var(--turbo-aceso);
+}
+
+.turbo.vazio .turbo-nome {
+  opacity: 0.5;
+}
+
+.aviso {
+  left: 50%;
+  top: 22%;
+  transform: translateX(-50%);
+  font-size: clamp(26px, 5vh, 46px);
+  font-weight: 1000;
+  white-space: nowrap;
+}
+
+.aviso.recorde {
+  color: var(--destaque);
+}
+
+.atalhos {
+  position: fixed;
+  right: var(--margem);
+  top: var(--margem-do-topo);
+  display: flex;
+  gap: 8px;
+}
+
+.atalho {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: var(--vidro);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.atalho:hover {
+  border-color: var(--destaque);
+}
+
+/* No menu e no carregamento só a pista aparece atrás. */
+body:not([data-tela="correndo"], [data-tela="pausa"]) :is(.tempos, .instrumentos, .aviso, .atalhos, .toque) {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .atalhos {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .atalho {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+}

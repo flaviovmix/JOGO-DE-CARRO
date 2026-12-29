@@ -1,0 +1,81 @@
+@font-face {
+  font-family: Nunito;
+  src: url("../fontes/nunito.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+:root {
+  --texto: #ffffff;
+  --fundo: #120d0a;
+  --vidro: rgb(18 13 10 / 0.66);
+  --linha: rgb(255 255 255 / 0.22);
+  --destaque: #ffc400;
+  --turbo: #2f86ff;
+  --turbo-aceso: #9fd8ff;
+  --texto-no-destaque: #14100a;
+  --sombra-da-letra: 0 1px 10px rgb(0 0 0 / 0.55);
+  --margem: max(16px, env(safe-area-inset-left));
+  --margem-do-topo: max(14px, env(safe-area-inset-top));
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: Nunito, system-ui, sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--destaque);
+  outline-offset: 3px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.pista {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.carregando {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 14px;
+  background: var(--fundo);
+  text-align: center;
+  font-weight: 800;
+}
+
+.carregando-barra {
+  width: min(280px, 70vw);
+  height: 6px;
+  accent-color: var(--destaque);
+}
+
+body:not([data-tela="carregando"]) .carregando {
+  display: none;
+}
