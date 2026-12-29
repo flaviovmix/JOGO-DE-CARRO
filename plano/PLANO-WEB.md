@@ -99,6 +99,15 @@ antes de o carro chegar, então o começo continua leve.
 3. Lojas que mudaram depois do mapa: o nome é o do OpenStreetMap, não o de hoje.
 4. Nas ruas de dentro os carros se cruzam sem esperar. Na avenida eles andam em fila e nenhum atravessa o outro.
 
+### Provado por robô, na RTX, em 29/12/2026
+
+1. A avenida corrida de ponta a ponta no relógio, a 275 km/h: 60 quadros por segundo no meio e 58 no pior de cada cem. Do km 0 ao 20
+   nenhum quadro passou de 25 ms. Os três trancos do fim (túnel, teto do metrô e último posto) eram antigos e saíram
+   (`amostras.js`): os dois pontos foram corridos de novo e deram zero. De noite e na chuva, medido só no Américas: igual.
+2. Menu em 5,5 s. O peso do quadro em oito pontos: 7,8 a 9,2 ms.
+3. Entrar dirigindo no Américas e no Recreio Shopping: o carro passa por todos os pontos e a parede segura a 43 km/h.
+4. Não medido: celular, placa da Intel nesta versão, controle e alguém dirigindo com a mão.
+
 ### Fichas do Street View, 29/12/2026
 
 | Km | O que se vê |
